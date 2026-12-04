@@ -1,6 +1,7 @@
 // Web: browsers cannot schedule alarms for a closed page without a push server,
 // so these only fire while PillPal is open. The calendar export covers the rest.
 import { dateKey, minutesOfDay } from './schedule';
+import type { Appointment } from './daily';
 import type { Medicine } from './types';
 
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -27,7 +28,7 @@ async function notify(message: string) {
   }
 }
 
-export async function syncReminders(medicines: Medicine[]): Promise<void> {
+export async function syncReminders(medicines: Medicine[], _appointments: Appointment[]): Promise<void> {
   clearInterval(timer);
   const check = () => {
     const now = new Date();

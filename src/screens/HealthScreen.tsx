@@ -3,11 +3,14 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Card, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
+import { Appointments } from '../components/Appointments';
+import { Breathing } from '../components/Breathing';
 import { FadeIn } from '../components/FadeIn';
 import { PressableScale } from '../components/PressableScale';
 import { TrendChart } from '../components/TrendChart';
 import { BigButton, ChoiceChip, styles } from '../components/ui';
 import { describeMeasurement, KINDS, readMeasurement, type Measurement, type MeasurementKind, type Profile } from '../lib/health';
+import type { Appointment } from '../lib/daily';
 import { tapFeedback } from '../lib/haptics';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
@@ -166,24 +169,32 @@ function Emergency({ data, onProfile, onNotice }: {
   );
 }
 
-export function HealthScreen({ data, onAddRecord, onRemoveRecord, onProfile, onNotice }: {
+export function HealthScreen({ data, onAddRecord, onRemoveRecord, onProfile, onAppointments, onNotice }: {
   data: Data;
+  onAppointments: (list: Appointment[]) => void;
   onAddRecord: (record: Measurement) => void;
   onRemoveRecord: (id: string) => void;
   onProfile: (profile: Profile) => void;
   onNotice: (text: string) => void;
 }) {
   const [section, setSection] = useState('records');
+  const [breathing, setBreathing] = useState(false);
   return (
     <View style={styles.stack}>
       <SegmentedButtons
         value={section}
         onValueChange={setSection}
-        buttons={[{ value: 'records', label: '健康紀錄', icon: 'chart-line' }, { value: 'card', label: '緊急卡', icon: 'card-account-details' }]}
+        buttons={[{ value: 'records', label: '紀錄', icon: 'chart-line' }, { value: 'visits', label: '回診', icon: 'calendar' }, { value: 'card', label: '緊急卡', icon: 'card-account-details' }]}
       />
-      {section === 'records'
-        ? <Records records={data.measurements} onAdd={onAddRecord} onRemove={onRemoveRecord} />
-        : <Emergency data={data} onProfile={onProfile} onNotice={onNotice} />}
+      {section === 'records' && (
+        <>
+          <BigButton mode="contained-tonal" icon="meditation" onPress={() => setBreathing(true)}>量血壓前，先深呼吸</BigButton>
+          <Records records={data.measurements} onAdd={onAddRecord} onRemove={onRemoveRecord} />
+        </>
+      )}
+      {section === 'visits' && <Appointments list={data.appointments} onChange={onAppointments} />}
+      {section === 'card' && <Emergency data={data} onProfile={onProfile} onNotice={onNotice} />}
+      {breathing && <Breathing onClose={() => setBreathing(false)} />}
     </View>
   );
 }

@@ -7,13 +7,17 @@ import { Card, Text, useTheme } from 'react-native-paper';
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
 import { Garden } from '../components/Garden';
+import { Achievements } from '../components/Achievements';
 import { Mascot } from '../components/Mascot';
+import { WaterCard } from '../components/WaterCard';
 import { PressableScale } from '../components/PressableScale';
 import { Ring } from '../components/Ring';
 import { SKY_COLORS, SkyArt, skyAt } from '../components/SkyArt';
 import { BigButton, PillSummary, styles } from '../components/ui';
-import { dosesForDay, formatDay, greeting, nextStep, periodOf, weekHistory, type Dose, type Period } from '../lib/schedule';
+import { dateKey, dosesForDay, formatDay, greeting, nextStep, periodOf, weekHistory, type Dose, type Period } from '../lib/schedule';
+import type { Outfit } from '../lib/badges';
 import { moodFor } from '../lib/cheer';
+import { countdown, daysUntil, upcoming } from '../lib/daily';
 import { daysLeft, runningLow } from '../lib/doses';
 import { useGlide, useLoop } from '../lib/useMotion';
 import { shareText } from '../lib/share';
@@ -116,8 +120,11 @@ function Week({ log, now }: { log: DoseLog; now: Date }) {
   );
 }
 
-export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
+export function TodayScreen({ data, now, outfit, onOutfit, onWater, onToggle, onAdd, onNotice }: {
   data: Data;
+  outfit: Outfit;
+  onOutfit: (outfit: Outfit) => void;
+  onWater: (change: number) => void;
   now: Date;
   onToggle: (key: string) => void;
   onAdd: () => void;
@@ -129,6 +136,7 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
   const taken = doses.filter((d) => d.status === 'taken').length;
   const low = runningLow(medicines);
   const sky = skyAt(now);
+  const visit = upcoming(data.appointments, now).find((a) => daysUntil(a.date, now) <= 14);
 
   async function tellFamily() {
     try {
@@ -162,7 +170,7 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
             </View>
             <Ring done={taken} total={doses.length} />
           </View>
-          <Mascot mood={moodFor(doses, now)} />
+          <Mascot mood={moodFor(doses, now)} outfit={outfit} />
           <Text variant="titleLarge" style={{ color: '#fff' }}>{nextStep(doses, now)}</Text>
           <View style={styles.row}>
             <BigButton mode="contained" buttonColor="#ffffff" textColor="#004d4f" icon="volume-high" onPress={() => speak(spokenToday(data, now))}>唸給我聽</BigButton>
@@ -170,6 +178,14 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
           </View>
         </LinearGradient>
       </FadeIn>
+      {visit && (
+        <Card mode="contained" style={{ backgroundColor: '#ede7f6' }}>
+          <Card.Content style={{ gap: 4 }}>
+            <Text variant="titleLarge" style={{ color: '#311b6b' }}>🏥 {visit.title}：{countdown(visit.date, now)}</Text>
+            <Text variant="bodyLarge" style={{ color: '#311b6b' }}>{visit.date}，記得帶健保卡和藥袋。</Text>
+          </Card.Content>
+        </Card>
+      )}
       {low.length > 0 && (
         <Card mode="contained" style={{ backgroundColor: '#ffe9bd' }}>
           <Card.Content style={{ gap: 6 }}>
@@ -213,7 +229,9 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
           </FadeIn>
         );
       })}
+      <WaterCard cups={data.water[dateKey(now)] ?? 0} onChange={onWater} />
       <Garden log={log} now={now} />
+      <Achievements data={data} now={now} outfit={outfit} onOutfit={onOutfit} />
       <Week log={log} now={now} />
     </View>
   );

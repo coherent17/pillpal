@@ -2,6 +2,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import type { Appointment } from './daily';
 import type { Medicine } from './types';
 
 const CHANNEL = 'medicine';
@@ -31,7 +32,7 @@ export async function enableReminders(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
-async function reschedule(medicines: Medicine[]) {
+async function reschedule(medicines: Medicine[], appointments: Appointment[]) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const m of medicines) {
     for (const time of m.times) {
@@ -42,12 +43,21 @@ async function reschedule(medicines: Medicine[]) {
       });
     }
   }
+  for (const a of appointments) {
+    const [year, month, day] = a.date.split('-').map(Number);
+    const date = new Date(year, month - 1, day - 1, 18, 0); // the evening before
+    if (date.getTime() <= Date.now()) continue;
+    await Notifications.scheduleNotificationAsync({
+      content: { title: '明天要回診／領藥 🏥', body: a.title, sound: true },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
+    });
+  }
 }
 
 let queue: Promise<void> = Promise.resolve();
 
 /** Replaces all scheduled reminders. Calls run one at a time so quick edits cannot duplicate alarms. */
-export function syncReminders(medicines: Medicine[]): Promise<void> {
-  queue = queue.catch(() => {}).then(() => reschedule(medicines));
+export function syncReminders(medicines: Medicine[], appointments: Appointment[]): Promise<void> {
+  queue = queue.catch(() => {}).then(() => reschedule(medicines, appointments));
   return queue;
 }

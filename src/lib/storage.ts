@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { Appointment, WaterLog } from './daily';
 import { EMPTY_PROFILE, type Measurement, type Profile } from './health';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { DoseLog, Medicine } from './types';
@@ -11,6 +12,8 @@ export interface Data {
   log: DoseLog;
   measurements: Measurement[];
   profile: Profile;
+  water: WaterLog;
+  appointments: Appointment[];
 }
 
 export async function loadData(): Promise<Data> {
@@ -22,6 +25,8 @@ export async function loadData(): Promise<Data> {
     log: saved.log ?? {},
     measurements: saved.measurements ?? [],
     profile: { ...EMPTY_PROFILE, ...saved.profile },
+    water: saved.water ?? {},
+    appointments: saved.appointments ?? [],
   };
 }
 

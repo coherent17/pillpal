@@ -56,12 +56,13 @@ def main():
                 else:
                     failed += 1
                     if failed <= 3:
-                        print(f"failed: {job.exception()!r}")
+                        # Shown as an annotation on the GitHub run.
+                        print(f"::warning::photo preview failed: {job.exception()!r}")
             if made == 0 and failed >= 40:
                 print("Every download failed; giving up.")
                 break
     total = sum(1 for _ in OUTPUT.glob("*.webp"))
-    print(f"made {made}, failed {failed}, available {total} of {len(images)}")
+    print(f"::notice::photo previews: made {made}, failed {failed}, available {total} of {len(images)}")
 
 
 if __name__ == "__main__":

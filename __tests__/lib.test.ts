@@ -1,10 +1,11 @@
 import { parseBackup, serializeBackup } from '../src/lib/backup';
 import { cheer, moodFor } from '../src/lib/cheer';
+import { growth, streak } from '../src/lib/garden';
 import { daysLeft, flipDose } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
-import { buildSearch, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
+import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { doseKey, dosesForDay, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Medicine } from '../src/lib/types';
@@ -133,4 +134,20 @@ test('the mascot reacts to the day', () => {
   expect(moodFor(dosesForDay([med], log, noon), noon)).toBe('happy');
   expect(moodFor([], new Date(2026, 11, 4, 23, 0))).toBe('sleepy');
   expect(cheer('sleepy', 2)).toBe(cheer('sleepy', 0));
+});
+
+test('the garden grows with recorded doses', () => {
+  const now = new Date(2026, 11, 4, 9, 0);
+  expect(growth({})).toMatchObject({ stage: 0, remaining: 1 });
+  const log = { '2026-12-02|a|08:00': 'x', '2026-12-03|a|08:00': 'x' };
+  expect(growth(log)).toMatchObject({ stage: 1, remaining: 4 });
+  expect(streak(log, now)).toBe(2);
+  expect(streak({ ...log, '2026-12-04|a|08:00': 'x' }, now)).toBe(3);
+  expect(streak({ '2026-12-01|a|08:00': 'x' }, now)).toBe(0);
+});
+
+test('long text is split for translation without cutting words', () => {
+  const chunks = chunkText('alpha beta gamma delta epsilon', 12);
+  expect(chunks.every((c) => c.length <= 12)).toBe(true);
+  expect(chunks.join(' ')).toBe('alpha beta gamma delta epsilon');
 });

@@ -85,3 +85,16 @@ export function toPoints(text: string): string[] {
     .map((point) => point.trim())
     .filter((point) => point.length > 3);
 }
+
+/** Splits long text at word boundaries, because the translation service limits each request. */
+export function chunkText(text: string, max = 450): string[] {
+  const chunks: string[] = [];
+  let rest = text.trim();
+  while (rest.length > max) {
+    const space = rest.lastIndexOf(' ', max);
+    const cut = space > max / 2 ? space : max;
+    chunks.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  return rest ? [...chunks, rest] : chunks;
+}

@@ -48,6 +48,19 @@ function Face({ mood }: { mood: Mood }) {
   );
 }
 
+/** The capsule character on its own. */
+export function MascotFigure({ mood, width }: { mood: Mood; width: number }) {
+  return (
+    <Svg width={width} height={width * 1.26} viewBox="0 0 100 126">
+      <Rect x={12} y={6} width={76} height={112} rx={38} fill="#ffffff" />
+      <Path d="M12 76 L88 76 L88 80 C88 101 71 118 50 118 C29 118 12 101 12 80 Z" fill="#ffc148" />
+      <G><Face mood={mood} /></G>
+      <Rect x={23} y={17} width={9} height={24} rx={4.5} fill="#d7f3f1" />
+      {mood === 'sleepy' && <Path d="M74 4 h12 l-12 12 h12" stroke="#ffe9a8" strokeWidth={3} fill="none" />}
+    </Svg>
+  );
+}
+
 /** A friendly capsule that floats, reacts to the day and talks when tapped. */
 export function Mascot({ mood }: { mood: Mood }) {
   const [taps, setTaps] = useState(0);
@@ -66,13 +79,7 @@ export function Mascot({ mood }: { mood: Mood }) {
       <Pressable accessibilityRole="button" accessibilityLabel="和藥丸小幫手說話" onPress={poke}>
         <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }}>
           <Animated.View style={{ transform: [{ translateY: hop }] }}>
-            <Svg width={82} height={104} viewBox="0 0 100 126">
-              <Rect x={12} y={6} width={76} height={112} rx={38} fill="#ffffff" />
-              <Path d="M12 76 L88 76 L88 80 C88 101 71 118 50 118 C29 118 12 101 12 80 Z" fill="#ffc148" />
-              <G><Face mood={mood} /></G>
-              <Rect x={23} y={17} width={9} height={24} rx={4.5} fill="#d7f3f1" />
-              {mood === 'sleepy' && <Path d="M74 4 h12 l-12 12 h12" stroke="#ffe9a8" strokeWidth={3} fill="none" />}
-            </Svg>
+            <MascotFigure mood={mood} width={82} />
           </Animated.View>
         </Animated.View>
       </Pressable>

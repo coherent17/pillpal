@@ -52,3 +52,12 @@ export function pruneLog(log: DoseLog, now: Date, days = 30): DoseLog {
   const oldest = dateKey(cutoff);
   return Object.fromEntries(Object.entries(log).filter(([key]) => key.slice(0, 10) >= oldest));
 }
+
+export const splitTimes = (text: string) => text.split(/[,，、\s]+/).filter(Boolean);
+
+/** Adds or removes one time from the text in the times field. */
+export function toggleTime(text: string, time: string): string {
+  const entries = splitTimes(text).map((entry) => parseTime(entry) ?? entry);
+  const next = entries.includes(time) ? entries.filter((entry) => entry !== time) : [...entries, time].sort();
+  return next.join(', ');
+}

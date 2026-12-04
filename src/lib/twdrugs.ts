@@ -1,7 +1,6 @@
 // Taiwan FDA open data, converted by scripts/build_tw_data.py and published with the web app.
 import type { PillColor, PillShape } from './types';
 
-const DATA_URL = 'https://coherent17.github.io/pillpal/data/tw-drugs.json';
 const IMAGE_PREFIX = 'https://mcp.fda.gov.tw/insert/shapeImg/';
 
 export interface TwDrug {
@@ -21,21 +20,6 @@ export interface TwDrug {
 export interface TwData {
   updated: string;
   drugs: TwDrug[];
-}
-
-let cache: Promise<TwData> | undefined;
-
-export function loadTwDrugs(): Promise<TwData> {
-  cache ??= fetch(DATA_URL)
-    .then((response) => {
-      if (!response.ok) throw new Error();
-      return response.json() as Promise<TwData>;
-    })
-    .catch(() => {
-      cache = undefined; // allow a retry
-      throw new Error('無法下載藥品資料，請檢查網路後再試一次。');
-    });
-  return cache;
 }
 
 export const imageUrl = (drug: TwDrug) => (drug.img ? IMAGE_PREFIX + drug.img : undefined);
@@ -59,6 +43,18 @@ export function categoryLabel(drug: TwDrug): string {
   return drug.cat || '未分類';
 }
 
+const indexed = new WeakMap<TwDrug, { zh: string; en: string; use: string; ing: string }>();
+
+/** Normalising 18,000 records is slow on phones, so each one is done only once. */
+function index(drug: TwDrug) {
+  let entry = indexed.get(drug);
+  if (!entry) {
+    entry = { zh: normalize(drug.zh), en: normalize(drug.en), use: normalize(drug.use), ing: normalize(drug.ing?.join('\n')) };
+    indexed.set(drug, entry);
+  }
+  return entry;
+}
+
 /** Higher scores first; zero means no match. */
 function rank(drugs: TwDrug[], score: (drug: TwDrug) => number): TwDrug[] {
   return drugs
@@ -72,12 +68,13 @@ export function searchByName(drugs: TwDrug[], term: string): TwDrug[] {
   const q = normalize(term).trim();
   if (!q) return [];
   return rank(drugs, (d) => {
-    const names = [normalize(d.zh), normalize(d.en)];
+    const { zh, en, ing } = index(d);
+    const names = [zh, en];
     const base = names.some((n) => n.startsWith(q))
       ? 6
       : names.some((n) => n.includes(q))
         ? 4
-        : d.ing?.some((i) => normalize(i).includes(q))
+        : ing.includes(q)
           ? 2
           : 0;
     return base && base + (d.img ? 1 : 0);
@@ -88,7 +85,7 @@ export function searchByName(drugs: TwDrug[], term: string): TwDrug[] {
 export function searchBySymptom(drugs: TwDrug[], term: string): TwDrug[] {
   const q = normalize(term).trim();
   if (!q) return [];
-  return rank(drugs, (d) => (normalize(d.use).includes(q) ? 1 + (isOverTheCounter(d) ? 2 : 0) + (d.img ? 1 : 0) : 0));
+  return rank(drugs, (d) => (index(d).use.includes(q) ? 1 + (isOverTheCounter(d) ? 2 : 0) + (d.img ? 1 : 0) : 0));
 }
 
 export function searchByLook(drugs: TwDrug[], look: { color?: PillColor; shape?: PillShape; mark?: string }): TwDrug[] {

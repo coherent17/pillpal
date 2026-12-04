@@ -28,20 +28,21 @@ export function TodayScreen({ medicines, log, now, onToggle }: {
           <ProgressBar progress={taken / doses.length} style={{ height: 12, borderRadius: 6 }} />
         </Card.Content>
       </Card>
-      {doses.map(({ key, medicine, time, status }) => (
+      {doses.map(({ key, medicine, time, status }) => status === 'taken' ? (
+        // Finished doses shrink so the remaining ones are easier to find.
+        <Card key={key} mode="contained">
+          <Card.Content style={styles.stack}>
+            <Text variant="titleLarge" style={{ color: SUCCESS }}>✓ {time} {medicine.name}</Text>
+            <BigButton mode="text" onPress={() => onToggle(key)}>復原</BigButton>
+          </Card.Content>
+        </Card>
+      ) : (
         <Card key={key} style={status === 'due' && { borderWidth: 3, borderColor: colors.error }}>
           <Card.Content style={styles.stack}>
             <Text variant="headlineMedium">{time}</Text>
             <PillSummary medicine={medicine} title={medicine.name} />
             {status === 'due' && <Text variant="titleMedium" style={{ color: colors.error }}>尚未服用</Text>}
-            {status === 'taken' ? (
-              <>
-                <Text variant="titleLarge" style={{ color: SUCCESS }}>✓ 已服用</Text>
-                <BigButton mode="text" onPress={() => onToggle(key)}>復原</BigButton>
-              </>
-            ) : (
-              <BigButton icon="check" onPress={() => onToggle(key)}>我吃了</BigButton>
-            )}
+            <BigButton icon="check" onPress={() => onToggle(key)}>我吃了</BigButton>
           </Card.Content>
         </Card>
       ))}

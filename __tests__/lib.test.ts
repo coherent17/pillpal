@@ -1,6 +1,6 @@
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
-import { doseKey, dosesForDay, parseTime, pruneLog } from '../src/lib/schedule';
+import { doseKey, dosesForDay, parseTime, pruneLog, toggleTime } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Medicine } from '../src/lib/types';
 
@@ -67,4 +67,10 @@ test('drug details are cleaned up for display', () => {
   expect(categoryLabel(drugs[1])).toBe('處方藥');
   expect(indicationPoints('退燒。止痛；')).toEqual(['退燒', '止痛']);
   expect(toPoints('6 ADVERSE REACTIONS Nausea may occur. Stop if rash appears. • Dizziness')).toEqual(['Nausea may occur.', 'Stop if rash appears.', 'Dizziness']);
+});
+
+test('quick time buttons add and remove times', () => {
+  expect(toggleTime('08:00', '21:00')).toBe('08:00, 21:00');
+  expect(toggleTime('8, 21:00', '08:00')).toBe('21:00');
+  expect(toggleTime('', '12:00')).toBe('12:00');
 });

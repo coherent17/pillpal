@@ -7,6 +7,7 @@ import { Card, Text, useTheme } from 'react-native-paper';
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
 import { Ring } from '../components/Ring';
+import { SKY_COLORS, SkyArt, skyAt } from '../components/SkyArt';
 import { BigButton, PillSummary, styles } from '../components/ui';
 import { dosesForDay, formatDay, greeting, nextStep, periodOf, weekHistory, type Dose, type Period } from '../lib/schedule';
 import { daysLeft, runningLow } from '../lib/doses';
@@ -48,7 +49,7 @@ function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => v
 
   const due = status === 'due';
   return (
-    <Card style={[{ borderLeftWidth: 10, borderLeftColor: PILL_COLORS[medicine.color] }, due && { borderWidth: 3, borderColor: colors.error, borderLeftColor: colors.error }]}>
+    <Card style={[{ borderLeftWidth: 10, borderLeftColor: medicine.color === 'White' ? '#8a9a9a' : PILL_COLORS[medicine.color] }, due && { borderWidth: 3, borderColor: colors.error, borderLeftColor: colors.error }]}>
       <Card.Content style={styles.stack}>
         <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
           <Text variant="headlineMedium">{time}</Text>
@@ -80,11 +81,11 @@ function Week({ log, now }: { log: DoseLog; now: Date }) {
               onPress={() => setPicked(d.key)}
               style={({ pressed }) => [{ alignItems: 'center', gap: 4 }, pressed && { opacity: 0.6 }]}
             >
-              <Text variant="labelMedium">{d.date.getDate()}日</Text>
+              <Text variant="labelMedium">{d.date.getDate()}</Text>
               <View
                 style={[
                   styles.center,
-                  { width: 40, height: 40, borderRadius: 20, borderWidth: d.key === day.key ? 3 : 1, borderColor: colors.primary },
+                  { width: 38, height: 38, borderRadius: 19, borderWidth: d.key === day.key ? 3 : 1, borderColor: colors.primary },
                   d.taken > 0 && { backgroundColor: colors.primaryContainer },
                 ]}
               >
@@ -111,6 +112,7 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
   const doses = dosesForDay(medicines, log, now);
   const taken = doses.filter((d) => d.status === 'taken').length;
   const low = runningLow(medicines);
+  const sky = skyAt(now);
 
   async function tellFamily() {
     try {
@@ -129,11 +131,12 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
     <View style={styles.stack}>
       <FadeIn>
         <LinearGradient
-          colors={[colors.primary, '#00807a']}
+          colors={SKY_COLORS[sky]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 24, padding: 20, gap: 14 }}
+          style={{ borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}
         >
+          <SkyArt sky={sky} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text variant="headlineMedium" style={{ color: '#fff', fontWeight: '700' }}>

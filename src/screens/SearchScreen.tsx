@@ -1,27 +1,29 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { ActivityIndicator, Card, Searchbar, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Bullets } from '../components/Bullets';
 import { ColorPicker } from '../components/ColorPicker';
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
+import { PressableScale } from '../components/PressableScale';
 import { DrugCard } from '../components/DrugCard';
 import { DrugDetail } from '../components/DrugDetail';
 import { SideEffects } from '../components/SideEffects';
 import { BigButton, ChoiceChip, styles } from '../components/ui';
+import { tapFeedback } from '../lib/haptics';
 import { searchDrugs, toPoints, type DrugInfo } from '../lib/openfda';
 import { loadTwDrugs } from '../lib/twdata';
 import { searchByLook, searchByName, searchBySymptom, type TwData, type TwDrug } from '../lib/twdrugs';
 import { PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../lib/types';
-import { COMMON_SYMPTOMS, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
+import { COMMON_SYMPTOMS, EMOJI, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
 
 const MODES = [
-  { mode: 'name', label: '藥名', icon: 'pill' },
-  { mode: 'symptom', label: '症狀', icon: 'emoticon-sick-outline' },
-  { mode: 'look', label: '外觀', icon: 'palette-outline' },
-  { mode: 'sideEffect', label: '副作用', icon: 'alert-circle-outline' },
+  { mode: 'name', label: '藥名', icon: 'pill', tint: '#00696b' },
+  { mode: 'symptom', label: '症狀', icon: 'emoticon-sick-outline', tint: '#a34a0f' },
+  { mode: 'look', label: '外觀', icon: 'palette-outline', tint: '#6a3fa0' },
+  { mode: 'sideEffect', label: '副作用', icon: 'alert-circle-outline', tint: '#a8324a' },
 ] as const;
 
 type Mode = (typeof MODES)[number]['mode'];
@@ -154,22 +156,21 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {MODES.map((m) => {
           const active = mode === m.mode;
-          const ink = active ? colors.onPrimary : colors.primary;
+          const ink = active ? '#ffffff' : m.tint;
           return (
-            <Pressable
+            <PressableScale
               key={m.mode}
-              accessibilityRole="button"
+              containerStyle={{ flex: 1 }}
               accessibilityState={{ selected: active }}
-              onPress={() => { type(''); setMode(m.mode); }}
-              style={({ pressed }) => [
-                { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.primary },
-                { backgroundColor: active ? colors.primary : colors.elevation.level1 },
-                pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] },
+              onPress={() => { tapFeedback(); type(''); setMode(m.mode); }}
+              style={[
+                { alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 20, borderWidth: 2, borderColor: m.tint },
+                { backgroundColor: active ? m.tint : '#ffffff' },
               ]}
             >
               <MaterialCommunityIcons name={m.icon} size={32} color={ink} />
               <Text variant="titleMedium" style={{ color: ink }}>{m.label}</Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
@@ -203,7 +204,7 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
           />
           {quick.length > 0 && (
             <View style={styles.row}>
-              {quick.map((q) => <ChoiceChip key={q} label={q} selected={term === q} onPress={() => pick(q)} />)}
+              {quick.map((q) => <ChoiceChip key={q} label={EMOJI[q] ? `${EMOJI[q]} ${q}` : q} selected={term === q} onPress={() => pick(q)} />)}
             </View>
           )}
           {mode === 'sideEffect' && <BigButton icon="magnify" onPress={submit} disabled={usLoading}>搜尋</BigButton>}

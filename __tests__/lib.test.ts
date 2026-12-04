@@ -1,4 +1,5 @@
 import { parseBackup, serializeBackup } from '../src/lib/backup';
+import { cheer, moodFor } from '../src/lib/cheer';
 import { daysLeft, flipDose } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
@@ -123,4 +124,13 @@ test('reports for family and emergencies', () => {
   const data = { ...base, medicines: [{ ...med, meal: '飯後' as const }] };
   expect(todayReport(data, new Date(2026, 11, 4, 9, 0))).toContain('未服用 08:00 Aspirin');
   expect(emergencyText({ ...EMPTY_PROFILE, allergies: '青黴素' }, data.medicines)).toContain('過敏：青黴素');
+});
+
+test('the mascot reacts to the day', () => {
+  const noon = new Date(2026, 11, 4, 12, 0);
+  expect(moodFor(dosesForDay([med], {}, noon), noon)).toBe('worried');
+  const log = { [doseKey(noon, 'a', '08:00')]: 'x', [doseKey(noon, 'a', '20:00')]: 'x' };
+  expect(moodFor(dosesForDay([med], log, noon), noon)).toBe('happy');
+  expect(moodFor([], new Date(2026, 11, 4, 23, 0))).toBe('sleepy');
+  expect(cheer('sleepy', 2)).toBe(cheer('sleepy', 0));
 });

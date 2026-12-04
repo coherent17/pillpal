@@ -28,3 +28,8 @@ const REACTIONS: Record<string, string> = {
 };
 
 export const reactionLabel = (term: string) => (REACTIONS[term] ? `${REACTIONS[term]}（${term}）` : term);
+
+export const EMOJI: Record<string, string> = {
+  頭痛: '🤕', 發燒: '🤒', 咳嗽: '😷', 鼻塞: '🤧', 胃痛: '🤢', 腹瀉: '🚽', 便秘: '😣', 失眠: '🌙', 高血壓: '❤️', 糖尿病: '🍬',
+  關節痛: '🦵', 過敏: '🌸', 頭暈: '💫', 噁心: '🤢', 嘔吐: '🤮', 嗜睡: '😴', 皮疹: '🔴', 口乾: '💧', 疲倦: '🥱',
+};

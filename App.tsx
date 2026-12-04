@@ -6,10 +6,12 @@ import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { Confetti } from './src/components/Confetti';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
 import { BigButton, styles } from './src/components/ui';
 import { flipDose } from './src/lib/doses';
+import { successFeedback } from './src/lib/haptics';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
 import { pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
@@ -58,6 +60,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
   const theme = makeTheme(settings);
+  const [burst, setBurst] = useState(0);
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
@@ -132,6 +135,10 @@ export default function App() {
   function toggle(key: string) {
     const wasTaken = !!data?.log[key];
     flip(key);
+    if (!wasTaken) {
+      successFeedback();
+      setBurst((n) => n + 1);
+    }
     setNotice({ text: wasTaken ? '已改為尚未服用' : '已記錄，做得好！', undo: () => flip(key) });
   }
 
@@ -151,12 +158,19 @@ export default function App() {
             // A soft wash of color behind every page.
             <LinearGradient pointerEvents="none" colors={['#dcf2ef', '#f4fbfa', '#fdf5e6']} style={StyleSheet.absoluteFill} />
           )}
-          <Appbar.Header elevated style={{ backgroundColor: theme.colors.primary }}>
+          <LinearGradient
+            colors={settings.highContrast ? [theme.colors.primary, theme.colors.primary] : ['#005456', '#00807a']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' }}
+          >
+          <Appbar.Header style={{ backgroundColor: 'transparent' }}>
             <Appbar.Content title={title} color={theme.colors.onPrimary} />
             {data && !editing && (
               <Appbar.Action icon="cog" accessibilityLabel="設定" color={theme.colors.onPrimary} onPress={() => setShowSettings(true)} />
             )}
           </Appbar.Header>
+          </LinearGradient>
           {(!data || !!error) && (
             <View style={{ padding: 16 }}>
               {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: theme.colors.error }}>{error}</Text>}
@@ -197,6 +211,7 @@ export default function App() {
           {data && showSettings && (
             <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
           )}
+          <Confetti burst={burst} />
           <Snackbar
             visible={!!notice}
             onDismiss={() => setNotice(null)}

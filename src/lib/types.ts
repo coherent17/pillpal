@@ -18,6 +18,10 @@ export const PILL_SHAPES = ['Round', 'Oval', 'Capsule', 'Square', 'Other'] as co
 
 export type PillShape = (typeof PILL_SHAPES)[number];
 
+export const MEALS = ['飯前', '飯後', '隨餐'] as const;
+
+export type Meal = (typeof MEALS)[number];
+
 export interface Medicine {
   id: string;
   name: string;
@@ -28,6 +32,11 @@ export interface Medicine {
   shape: PillShape;
   photoUri?: string;
   notes: string;
+  meal?: Meal;
+  /** Pills remaining. Left empty when the user does not want to track it. */
+  stock?: number;
+  /** Pills used each time; defaults to 1. */
+  perDose?: number;
 }
 
 /** Keys come from doseKey(); values are ISO timestamps of when the dose was taken. */

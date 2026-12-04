@@ -15,11 +15,14 @@ export async function enableReminders(): Promise<boolean> {
   return (await Notification.requestPermission()) === 'granted';
 }
 
-function notify(message: string) {
+async function notify(message: string) {
+  const title = '該吃藥了 💊';
   try {
-    new Notification('該吃藥了 💊', { body: message });
+    // Android browsers only allow notifications sent through the service worker.
+    const worker = await navigator.serviceWorker?.getRegistration();
+    if (worker) await worker.showNotification(title, { body: message });
+    else new Notification(title, { body: message });
   } catch {
-    // Some mobile browsers do not allow page notifications.
     window.alert(`該吃藥了：${message}`);
   }
 }

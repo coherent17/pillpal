@@ -1,0 +1,14 @@
+{
+  "name": "PillPal 吃藥提醒",
+  "short_name": "PillPal",
+  "lang": "zh-Hant",
+  "start_url": "/pillpal/",
+  "scope": "/pillpal/",
+  "display": "standalone",
+  "background_color": "#f4fbfa",
+  "theme_color": "#00696b",
+  "icons": [
+    { "src": "/pillpal/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/pillpal/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

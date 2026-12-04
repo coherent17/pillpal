@@ -1,5 +1,6 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ActivityIndicator, Card, Searchbar, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Bullets } from '../components/Bullets';
@@ -17,10 +18,10 @@ import { PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../l
 import { COMMON_SYMPTOMS, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
 
 const MODES = [
-  { mode: 'name', label: '藥名' },
-  { mode: 'symptom', label: '症狀' },
-  { mode: 'look', label: '外觀' },
-  { mode: 'sideEffect', label: '副作用' },
+  { mode: 'name', label: '藥名', icon: 'pill' },
+  { mode: 'symptom', label: '症狀', icon: 'emoticon-sick-outline' },
+  { mode: 'look', label: '外觀', icon: 'palette-outline' },
+  { mode: 'sideEffect', label: '副作用', icon: 'alert-circle-outline' },
 ] as const;
 
 type Mode = (typeof MODES)[number]['mode'];
@@ -150,10 +151,27 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
 
   return (
     <View style={styles.stack}>
-      <View style={styles.row}>
-        {MODES.map((m) => (
-          <ChoiceChip key={m.mode} label={m.label} selected={mode === m.mode} onPress={() => { type(''); setMode(m.mode); }} />
-        ))}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {MODES.map((m) => {
+          const active = mode === m.mode;
+          const ink = active ? colors.onPrimary : colors.primary;
+          return (
+            <Pressable
+              key={m.mode}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => { type(''); setMode(m.mode); }}
+              style={({ pressed }) => [
+                { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.primary },
+                { backgroundColor: active ? colors.primary : colors.elevation.level1 },
+                pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] },
+              ]}
+            >
+              <MaterialCommunityIcons name={m.icon} size={32} color={ink} />
+              <Text variant="titleMedium" style={{ color: ink }}>{m.label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {mode === 'look' ? (

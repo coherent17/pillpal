@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { EMPTY_PROFILE, type Measurement, type Profile } from './health';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { DoseLog, Medicine } from './types';
 
@@ -8,11 +9,20 @@ const KEY = 'pillpal:v1';
 export interface Data {
   medicines: Medicine[];
   log: DoseLog;
+  measurements: Measurement[];
+  profile: Profile;
 }
 
 export async function loadData(): Promise<Data> {
   const stored = await AsyncStorage.getItem(KEY);
-  return stored ? JSON.parse(stored) : { medicines: [], log: {} };
+  const saved: Partial<Data> = stored ? JSON.parse(stored) : {};
+  // Data saved by earlier versions lacks the newer fields.
+  return {
+    medicines: saved.medicines ?? [],
+    log: saved.log ?? {},
+    measurements: saved.measurements ?? [],
+    profile: { ...EMPTY_PROFILE, ...saved.profile },
+  };
 }
 
 export function saveData(data: Data): Promise<void> {

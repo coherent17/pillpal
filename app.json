@@ -5,16 +5,19 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.coherent17.pillpal",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.coherent17.pillpal"
+      "package": "com.coherent17.pillpal",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#00696b" }
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-notifications",

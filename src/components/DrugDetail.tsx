@@ -3,6 +3,7 @@ import { Appbar, Card, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { imageUrl, indicationPoints, ingredientNames, pillColor, pillShape, type TwDrug } from '../lib/twdrugs';
+import { speak } from '../lib/speech';
 import type { Medicine } from '../lib/types';
 import { Bullets } from './Bullets';
 import { Badge, DrugPhoto } from './DrugCard';
@@ -43,6 +44,9 @@ export function DrugDetail({ drug, onClose, onAdd }: {
             <Badge drug={drug} />
           </View>
           <BigButton icon="plus" onPress={add}>加到我的藥</BigButton>
+          {!!drug.use && (
+            <BigButton mode="outlined" icon="volume-high" onPress={() => speak(`${drug.zh}。適應症：${drug.use}`)}>唸出用途</BigButton>
+          )}
           <Card><Card.Content><Bullets title="適應症（用途）" points={indicationPoints(drug.use)} limit={6} /></Card.Content></Card>
           <Card>
             <Card.Content style={{ gap: 8 }}>

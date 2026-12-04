@@ -8,11 +8,13 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
 import { BigButton, styles } from './src/components/ui';
+import { flipDose } from './src/lib/doses';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
 import { pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
 import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
+import { HealthScreen } from './src/screens/HealthScreen';
 import { MedicinesScreen } from './src/screens/MedicinesScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
@@ -22,6 +24,7 @@ const TABS = [
   { key: 'Today', title: '今天', focusedIcon: 'calendar-check' },
   { key: 'My Pills', title: '我的藥', focusedIcon: 'pill' },
   { key: 'Search', title: '查藥', focusedIcon: 'magnify' },
+  { key: 'Health', title: '健康', focusedIcon: 'heart-pulse' },
 ] as const;
 
 const blank = (prefill: Partial<Medicine> = {}): Medicine => ({
@@ -122,13 +125,7 @@ export default function App() {
   }
 
   function flip(key: string) {
-    setData((d) => {
-      if (!d) return d;
-      const log = { ...d.log };
-      if (log[key]) delete log[key];
-      else log[key] = new Date().toISOString();
-      return { ...d, log };
-    });
+    setData((d) => d && flipDose(d, key, new Date()));
   }
 
   function toggle(key: string) {
@@ -176,11 +173,20 @@ export default function App() {
               {key === 'Today' && (
                 <>
                   {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
-                  <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} />
+                  <TodayScreen data={data} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                 </>
               )}
               {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
               {key === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
+              {key === 'Health' && (
+                <HealthScreen
+                  data={data}
+                  onAddRecord={(record) => { setData((d) => d && { ...d, measurements: [...d.measurements, record] }); setNotice({ text: '已儲存紀錄' }); }}
+                  onRemoveRecord={(id) => setData((d) => d && { ...d, measurements: d.measurements.filter((m) => m.id !== id) })}
+                  onProfile={(profile) => setData((d) => d && { ...d, profile })}
+                  onNotice={(text) => setNotice({ text })}
+                />
+              )}
             </Page>
           ))}
           {data && showSettings && (

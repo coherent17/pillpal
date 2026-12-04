@@ -17,14 +17,14 @@ export function TodayScreen({ medicines, log, now, onToggle }: {
   const taken = doses.filter((d) => d.status === 'taken').length;
 
   if (doses.length === 0) {
-    return <Text variant="bodyLarge">No medicines yet. Add one under “My Pills”.</Text>;
+    return <Text variant="bodyLarge">還沒有藥品，請到「我的藥」新增。</Text>;
   }
 
   return (
     <View style={styles.stack}>
       <Card mode="contained">
         <Card.Content style={styles.stack}>
-          <Text variant="headlineSmall">{taken} of {doses.length} taken today</Text>
+          <Text variant="headlineSmall">今天已服用 {taken} / {doses.length} 次</Text>
           <ProgressBar progress={taken / doses.length} style={{ height: 12, borderRadius: 6 }} />
         </Card.Content>
       </Card>
@@ -33,14 +33,14 @@ export function TodayScreen({ medicines, log, now, onToggle }: {
           <Card.Content style={styles.stack}>
             <Text variant="headlineMedium">{time}</Text>
             <PillSummary medicine={medicine} title={medicine.name} />
-            {status === 'due' && <Text variant="titleMedium" style={{ color: colors.error }}>Not taken yet</Text>}
+            {status === 'due' && <Text variant="titleMedium" style={{ color: colors.error }}>尚未服用</Text>}
             {status === 'taken' ? (
               <>
-                <Text variant="titleLarge" style={{ color: SUCCESS }}>✓ Taken</Text>
-                <BigButton mode="text" onPress={() => onToggle(key)}>Undo</BigButton>
+                <Text variant="titleLarge" style={{ color: SUCCESS }}>✓ 已服用</Text>
+                <BigButton mode="text" onPress={() => onToggle(key)}>復原</BigButton>
               </>
             ) : (
-              <BigButton icon="check" onPress={() => onToggle(key)}>I took it</BigButton>
+              <BigButton icon="check" onPress={() => onToggle(key)}>我吃了</BigButton>
             )}
           </Card.Content>
         </Card>

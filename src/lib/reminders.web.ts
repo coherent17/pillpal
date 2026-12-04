@@ -17,10 +17,10 @@ export async function enableReminders(): Promise<boolean> {
 
 function notify(message: string) {
   try {
-    new Notification('Time for your medicine 💊', { body: message });
+    new Notification('該吃藥了 💊', { body: message });
   } catch {
     // Some mobile browsers do not allow page notifications.
-    window.alert(`Time for your medicine: ${message}`);
+    window.alert(`該吃藥了：${message}`);
   }
 }
 

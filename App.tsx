@@ -17,14 +17,15 @@ import { TodayScreen } from './src/screens/TodayScreen';
 import { theme } from './src/theme';
 
 const TABS = [
-  { key: 'Today', title: 'Today', focusedIcon: 'calendar-check' },
-  { key: 'My Pills', title: 'My Pills', focusedIcon: 'pill' },
-  { key: 'Search', title: 'Search', focusedIcon: 'magnify' },
+  { key: 'Today', title: '今天', focusedIcon: 'calendar-check' },
+  { key: 'My Pills', title: '我的藥', focusedIcon: 'pill' },
+  { key: 'Search', title: '查藥', focusedIcon: 'magnify' },
 ] as const;
 
-const blank = (name = ''): Medicine => ({
+const blank = (prefill: Partial<Medicine> = {}): Medicine => ({
   id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-  name, dose: '', times: ['08:00'], color: 'White', shape: 'Round', notes: '',
+  name: '', dose: '', times: ['08:00'], color: 'White', shape: 'Round', notes: '',
+  ...prefill,
 });
 
 export default function App() {
@@ -39,7 +40,7 @@ export default function App() {
     // If loading fails, data stays null so nothing overwrites the saved medicines.
     loadData()
       .then((d) => setData({ ...d, log: pruneLog(d.log, new Date()) }))
-      .catch(() => setError('Could not load your medicines. Please restart the app.'));
+      .catch(() => setError('無法讀取藥品資料，請重新開啟 App。'));
     // Permission persists between launches, so keep alarms in sync without asking again.
     remindersEnabled().then(setAllowed).catch(() => {});
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -48,21 +49,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (data) saveData(data).catch(() => setError('Could not save. Your storage may be full.'));
+    if (data) saveData(data).catch(() => setError('無法儲存，儲存空間可能已滿。'));
   }, [data]);
 
   const medicines = data?.medicines;
   useEffect(() => {
-    if (medicines && allowed) syncReminders(medicines).catch(() => setError('Could not set reminders.'));
+    if (medicines && allowed) syncReminders(medicines).catch(() => setError('無法設定提醒。'));
   }, [medicines, allowed]);
 
   async function turnOnReminders() {
     try {
       const granted = await enableReminders();
       setAllowed(granted);
-      setError(granted ? '' : 'Notifications are blocked. Please allow them in your settings.');
+      setError(granted ? '' : '通知已被封鎖，請到設定中允許通知。');
     } catch {
-      setError('Reminders are not available on this device.');
+      setError('此裝置不支援提醒功能。');
     }
   }
 
@@ -92,7 +93,9 @@ export default function App() {
     });
   }
 
-  const title = !editing ? tab : data?.medicines.some((m) => m.id === editing.id) ? 'Edit medicine' : 'Add medicine';
+  const title = !editing
+    ? TABS.find((t) => t.key === tab)!.title
+    : data?.medicines.some((m) => m.id === editing.id) ? '編輯藥品' : '新增藥品';
 
   return (
     <SafeAreaProvider>
@@ -112,7 +115,7 @@ export default function App() {
           >
             {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: theme.colors.error }}>{error}</Text>}
             {!data ? (
-              <Text variant="bodyLarge">Loading…</Text>
+              <Text variant="bodyLarge">載入中…</Text>
             ) : editing ? (
               <MedicineForm
                 initial={editing}
@@ -123,11 +126,11 @@ export default function App() {
             ) : (
               <View style={styles.stack}>
                 {!allowed && tab === 'Today' && (
-                  <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>Turn on reminders</BigButton>
+                  <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>
                 )}
                 {tab === 'Today' && <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} />}
                 {tab === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
-                {tab === 'Search' && <SearchScreen onAdd={(name) => setEditing(blank(name))} />}
+                {tab === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
               </View>
             )}
           </ScrollView>

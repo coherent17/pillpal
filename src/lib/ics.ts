@@ -10,7 +10,7 @@ export function buildCalendar(medicines: Medicine[], now: Date): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const events = medicines.flatMap((m) =>
     m.times.flatMap((time) => {
-      const title = escapeText(`Take ${m.name}${m.dose ? ` (${m.dose})` : ''}`);
+      const title = escapeText(`服用 ${m.name}${m.dose ? `（${m.dose}）` : ''}`);
       const hhmm = time.replace(':', '');
       return [
         'BEGIN:VEVENT',

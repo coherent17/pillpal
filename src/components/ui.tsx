@@ -4,8 +4,9 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text } from 'react-native-paper';
 
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
+import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
 
-const LIGHT: PillColor[] = ['White', 'Yellow', 'Orange', 'Pink', 'Gray'];
+const LIGHT: PillColor[] = ['White', 'Yellow', 'Orange', 'Pink', 'Gray', 'Other'];
 
 /** A Material button sized for easy tapping. */
 export function BigButton(props: ComponentProps<typeof Button>) {
@@ -34,7 +35,7 @@ export function ChoiceChip({ label, selected, swatch, onPress }: {
 /** The pill's photo, or a circle in the pill's color. */
 export function PillAvatar({ medicine }: { medicine: Medicine }) {
   if (medicine.photoUri) {
-    return <Image accessibilityLabel={`Photo of ${medicine.name}`} source={{ uri: medicine.photoUri }} style={styles.avatar} />;
+    return <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: medicine.photoUri }} style={styles.avatar} />;
   }
   return (
     <View style={[styles.avatar, styles.center, { backgroundColor: PILL_COLORS[medicine.color] }]}>
@@ -50,7 +51,7 @@ export function PillSummary({ medicine, title }: { medicine: Medicine; title: st
       <View style={{ flex: 1 }}>
         <Text variant="titleLarge">{title}</Text>
         {!!medicine.dose && <Text variant="bodyLarge">{medicine.dose}</Text>}
-        <Text variant="bodyMedium">{medicine.color} · {medicine.shape}</Text>
+        <Text variant="bodyMedium">{COLOR_LABELS[medicine.color]} · {SHAPE_LABELS[medicine.shape]}</Text>
       </View>
     </View>
   );

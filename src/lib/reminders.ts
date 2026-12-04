@@ -23,7 +23,7 @@ export async function enableReminders(): Promise<boolean> {
   // Android 13+ only shows the permission prompt after a channel exists.
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Medicine reminders',
+      name: '吃藥提醒',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 500, 250, 500],
     });
@@ -37,7 +37,7 @@ async function reschedule(medicines: Medicine[]) {
     for (const time of m.times) {
       const [hour, minute] = time.split(':').map(Number);
       await Notifications.scheduleNotificationAsync({
-        content: { title: 'Time for your medicine 💊', body: `${m.name} ${m.dose}`.trim(), sound: true },
+        content: { title: '該吃藥了 💊', body: `${m.name} ${m.dose}`.trim(), sound: true },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
       });
     }

@@ -1,6 +1,7 @@
 import { buildCalendar } from '../src/lib/ics';
-import { buildSearch, cleanTerm, toDrugInfo } from '../src/lib/openfda';
+import { buildSearch, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { doseKey, dosesForDay, parseTime, pruneLog } from '../src/lib/schedule';
+import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Medicine } from '../src/lib/types';
 
 const med: Medicine = {
@@ -32,7 +33,7 @@ test('calendar has one daily alarm per time and escapes text', () => {
   const ics = buildCalendar([{ ...med, name: 'A, B' }], new Date(2026, 11, 4));
   expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   expect(ics).toContain('DTSTART:20261204T080000');
-  expect(ics).toContain('SUMMARY:Take A\\, B (1 tablet)');
+  expect(ics).toContain('SUMMARY:服用 A\\, B（1 tablet）');
 });
 
 test('search terms cannot inject query syntax', () => {
@@ -42,5 +43,28 @@ test('search terms cannot inject query syntax', () => {
 });
 
 test('toDrugInfo tolerates missing fields', () => {
-  expect(toDrugInfo({ id: '1' })).toMatchObject({ brandName: 'Unknown brand', uses: '', sideEffects: '' });
+  expect(toDrugInfo({ id: '1' })).toMatchObject({ brandName: '未知品名', uses: '', sideEffects: '' });
+});
+
+const drugs: TwDrug[] = [
+  { id: '1', zh: '普拿疼膜衣錠', en: 'PANADOL', use: '退燒、止痛(緩解頭痛)。', cat: '醫師藥師藥劑生指示藥品', ing: ['ACETAMINOPHEN (EQ TO PARACETAMOL)'], colors: ['白'], shapes: ['橢圓形'], mark: 'P 500', img: 'x' },
+  { id: '2', zh: '某處方錠', en: 'OTHER', use: '偏頭痛。', cat: '須由醫師處方使用', colors: ['紅', '白'], shapes: ['圓形'], img: 'y' },
+];
+
+test('Taiwan drugs can be found by name, symptom and appearance', () => {
+  expect(searchByName(drugs, 'panadol').map((d) => d.id)).toEqual(['1']);
+  expect(searchByName(drugs, 'paracetamol').map((d) => d.id)).toEqual(['1']);
+  expect(searchBySymptom(drugs, '頭痛').map((d) => d.id)).toEqual(['1', '2']);
+  expect(searchByLook(drugs, { color: 'White' }).map((d) => d.id)).toEqual(['1', '2']);
+  expect(searchByLook(drugs, { color: 'Red', shape: 'Round' }).map((d) => d.id)).toEqual(['2']);
+  expect(searchByLook(drugs, { mark: 'p500' }).map((d) => d.id)).toEqual(['1']);
+  expect(searchByLook(drugs, {})).toEqual([]);
+});
+
+test('drug details are cleaned up for display', () => {
+  expect(ingredientNames(drugs[0])).toEqual(['ACETAMINOPHEN']);
+  expect(categoryLabel(drugs[0])).toBe('指示藥');
+  expect(categoryLabel(drugs[1])).toBe('處方藥');
+  expect(indicationPoints('退燒。止痛；')).toEqual(['退燒', '止痛']);
+  expect(toPoints('6 ADVERSE REACTIONS Nausea may occur. Stop if rash appears. • Dizziness')).toEqual(['Nausea may occur.', 'Stop if rash appears.', 'Dizziness']);
 });

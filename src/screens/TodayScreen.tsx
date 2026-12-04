@@ -48,7 +48,7 @@ function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => v
 
   const due = status === 'due';
   return (
-    <Card style={[{ borderLeftWidth: 10, borderLeftColor: PILL_COLORS[medicine.color] }, due && { borderWidth: 3, borderColor: colors.error, borderLeftColor: colors.error }]}>
+    <Card style={[{ borderLeftWidth: 10, borderLeftColor: medicine.color === 'White' ? '#8a9a9a' : PILL_COLORS[medicine.color] }, due && { borderWidth: 3, borderColor: colors.error, borderLeftColor: colors.error }]}>
       <Card.Content style={styles.stack}>
         <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
           <Text variant="headlineMedium">{time}</Text>
@@ -80,11 +80,11 @@ function Week({ log, now }: { log: DoseLog; now: Date }) {
               onPress={() => setPicked(d.key)}
               style={({ pressed }) => [{ alignItems: 'center', gap: 4 }, pressed && { opacity: 0.6 }]}
             >
-              <Text variant="labelMedium">{d.date.getDate()}日</Text>
+              <Text variant="labelMedium">{d.date.getDate()}</Text>
               <View
                 style={[
                   styles.center,
-                  { width: 40, height: 40, borderRadius: 20, borderWidth: d.key === day.key ? 3 : 1, borderColor: colors.primary },
+                  { width: 38, height: 38, borderRadius: 19, borderWidth: d.key === day.key ? 3 : 1, borderColor: colors.primary },
                   d.taken > 0 && { backgroundColor: colors.primaryContainer },
                 ]}
               >

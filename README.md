@@ -63,7 +63,7 @@ npx eas-cli@latest submit --platform ios
 python3 scripts/build_tw_data.py
 ```
 
-Pill photos can be several megabytes, so deployment makes small previews (`scripts/build_thumbnails.py`). Each run works for up to 25 minutes and caches the results; a scheduled run every few days continues the job. Run the CI workflow manually to finish sooner.
+Pill photos load directly from the Taiwan FDA server and can be several megabytes. That server refuses scripted downloads, so the app does not make its own previews.
 
 ## Disclaimer
 

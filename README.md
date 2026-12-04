@@ -41,7 +41,7 @@ Commit the generated `package-lock.json`.
 
 **Web:** in the GitHub repository, set Settings → Pages → Source to "GitHub Actions". Each push to `main` then publishes to https://coherent17.github.io/pillpal/.
 
-**Android without any local tools:** on GitHub, open Actions → "Android APK" → Run workflow (branch `main`). When it finishes, the APK is under Releases; open that page on the phone and download it. The APK is signed with a debug key, which suits sharing with friends but not Google Play.
+**Phone apps without any local tools:** push a version tag (`git tag v0.1.0 && git push origin v0.1.0`), or run the "Phone apps" workflow on `main` from the Actions tab. The release contains an Android APK signed with a debug key (fine for friends, not for Google Play) and, if the iOS build succeeds, an unsigned IPA that must be sideloaded.
 
 **Android with EAS (installable APK):**
 

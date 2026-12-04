@@ -33,7 +33,7 @@ const text = (...fields: unknown[]) =>
 export function toDrugInfo(raw: any): DrugInfo {
   return {
     id: String(raw.id),
-    brandName: raw.openfda?.brand_name?.[0] ?? 'Unknown brand',
+    brandName: raw.openfda?.brand_name?.[0] ?? '未知品名',
     genericName: raw.openfda?.generic_name?.[0] ?? '',
     uses: text(raw.indications_and_usage, raw.purpose),
     sideEffects: text(raw.adverse_reactions, raw.stop_use),
@@ -44,20 +44,31 @@ export function toDrugInfo(raw: any): DrugInfo {
 async function getResults(url: string): Promise<any[]> {
   const response = await fetch(url);
   if (response.status === 404) return []; // openFDA's way of saying "no matches"
-  if (response.status === 429) throw new Error('Too many searches. Please wait a minute and try again.');
-  if (!response.ok) throw new Error(`The drug database returned an error (${response.status}).`);
+  if (response.status === 429) throw new Error('查詢次數過多，請一分鐘後再試。');
+  if (!response.ok) throw new Error(`藥品資料庫發生錯誤（${response.status}）。`);
   return (await response.json()).results ?? [];
 }
 
 export async function searchDrugs(mode: SearchMode, term: string): Promise<DrugInfo[]> {
-  if (!cleanTerm(term)) throw new Error('Please type your search in English.');
+  if (!cleanTerm(term)) throw new Error('此查詢需使用英文。');
   const query = encodeURIComponent(buildSearch(mode, term));
   return (await getResults(`${BASE}/label.json?search=${query}&limit=20`)).map(toDrugInfo);
 }
 
 /** Most frequently reported reactions. Reports do not prove the drug caused them. */
-export async function reportedReactions(genericName: string): Promise<string[]> {
+export async function reportedReactions(genericName: string): Promise<{ term: string; count: number }[]> {
   const query = encodeURIComponent(`patient.drug.openfda.generic_name:"${cleanTerm(genericName)}"`);
   const results = await getResults(`${BASE}/event.json?search=${query}&count=patient.reaction.reactionmeddrapt.exact&limit=10`);
-  return results.map((r) => `${String(r.term).toLowerCase()} (${r.count} reports)`);
+  return results.map((r) => ({ term: String(r.term).toLowerCase(), count: Number(r.count) }));
+}
+
+/** Breaks a long English label section into readable points. */
+export function toPoints(text: string): string[] {
+  return text
+    .replace(/^\s*(\d+(\.\d+)?\s+)?(ADVERSE REACTIONS|WARNINGS AND PRECAUTIONS|WARNINGS)\s*/i, '')
+    .replace(/\s*[•▪■●]\s*/g, '\n')
+    .replace(/([.;])\s+(?=[A-Z(])/g, '$1\n')
+    .split('\n')
+    .map((point) => point.trim())
+    .filter((point) => point.length > 3);
 }

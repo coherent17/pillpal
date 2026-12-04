@@ -2,13 +2,14 @@
 
 A medicine reminder for older adults, for Android, iOS and the web, built with Expo (React Native) and [React Native Paper](https://reactnativepaper.com/) (Material Design 3).
 
-> **Status:** first version. It has not yet been installed, run or tested.
+> **Status:** early version. The interface is in Traditional Chinese. Not yet verified on real devices.
 
 ## Features
 
 - Daily reminders and an "I took it" checklist with large text and buttons
 - Pill list with color, shape and photo, filterable by color
-- Drug search by name, symptom or side effect using [openFDA](https://open.fda.gov/apis/)
+- Drug search by Chinese or English name, symptom, or pill appearance (color, shape, imprint) with photos, from [Taiwan FDA open data](https://data.fda.gov.tw/)
+- Side effect information from [openFDA](https://open.fda.gov/apis/) (English)
 - Data stays on the device. Only search terms are sent to openFDA.
 
 ## Reminder support
@@ -50,9 +51,17 @@ npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform ios
 ```
 
+## Drug data
+
+`public/data/tw-drugs.json` is a snapshot of Taiwan FDA open data (藥品許可證 and 藥品外觀, used under the [Open Government Data License](https://data.gov.tw/license)). The apps download it from the published web page. Refresh it with:
+
+```sh
+python3 scripts/build_tw_data.py
+```
+
 ## Disclaimer
 
-PillPal is not a medical device and does not give medical advice. openFDA data covers US drug labels and may be incomplete. Ask a doctor or pharmacist.
+PillPal is not a medical device and does not give medical advice. The drug data may be incomplete or out of date. openFDA covers US drug labels. Ask a doctor or pharmacist.
 
 ## License
 

@@ -12,7 +12,7 @@ export function keepPhoto(asset: ImagePickerAsset): Promise<string> {
       canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
       resolve(canvas.toDataURL('image/jpeg', 0.7));
     };
-    image.onerror = () => reject(new Error('Could not read that picture.'));
+    image.onerror = () => reject(new Error('無法讀取這張圖片。'));
     image.src = asset.uri;
   });
 }

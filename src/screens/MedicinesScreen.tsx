@@ -5,6 +5,7 @@ import { Card, Text } from 'react-native-paper';
 import { BigButton, ChoiceChip, PillSummary, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
+import { COLOR_LABELS } from '../lib/zh';
 
 export function MedicinesScreen({ medicines, onAdd, onEdit }: {
   medicines: Medicine[];
@@ -18,12 +19,12 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
 
   return (
     <View style={styles.stack}>
-      <BigButton icon="plus" onPress={onAdd}>Add medicine</BigButton>
+      <BigButton icon="plus" onPress={onAdd}>新增藥品</BigButton>
       {used.length > 1 && (
         <View style={styles.row}>
-          <ChoiceChip label="All" selected={!active} onPress={() => setFilter(null)} />
+          <ChoiceChip label="全部" selected={!active} onPress={() => setFilter(null)} />
           {used.map((color) => (
-            <ChoiceChip key={color} label={color} swatch={PILL_COLORS[color]} selected={active === color} onPress={() => setFilter(color)} />
+            <ChoiceChip key={color} label={COLOR_LABELS[color]} swatch={PILL_COLORS[color]} selected={active === color} onPress={() => setFilter(color)} />
           ))}
         </View>
       )}
@@ -31,18 +32,18 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
         <Card key={m.id}>
           <Card.Content style={styles.stack}>
             <PillSummary medicine={m} title={m.name} />
-            <Text variant="titleMedium">Every day at {m.times.join(', ')}</Text>
-            {!!m.notes && <Text variant="bodyLarge">{m.notes}</Text>}
-            <BigButton mode="outlined" icon="pencil" onPress={() => onEdit(m)}>Edit</BigButton>
+            <Text variant="titleMedium">每天 {m.times.join('、')}</Text>
+            {!!m.notes && <Text variant="bodyLarge" numberOfLines={3}>{m.notes}</Text>}
+            <BigButton mode="outlined" icon="pencil" onPress={() => onEdit(m)}>編輯</BigButton>
           </Card.Content>
         </Card>
       ))}
       {canExportCalendar && medicines.length > 0 && (
         <>
           <BigButton mode="contained-tonal" icon="calendar-export" onPress={() => exportCalendar(medicines)}>
-            Export to calendar
+            匯出到行事曆
           </BigButton>
-          <Text variant="bodyMedium">Open the file on your phone to get calendar alarms. If you change a medicine, update your calendar too.</Text>
+          <Text variant="bodyMedium">在手機上開啟檔案即可加入行事曆提醒。修改藥品後，請記得同步更新行事曆。</Text>
         </>
       )}
     </View>

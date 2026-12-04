@@ -9,6 +9,7 @@ export const PILL_COLORS = {
   Purple: '#7b4bb7',
   Brown: '#8d5a3b',
   Gray: '#9e9e9e',
+  Other: '#d7ccc8',
 } as const;
 
 export type PillColor = keyof typeof PILL_COLORS;

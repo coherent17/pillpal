@@ -6,6 +6,7 @@ import { Text, TextInput, useTheme } from 'react-native-paper';
 import { keepPhoto } from '../lib/photos';
 import { parseTime } from '../lib/schedule';
 import { PILL_COLORS, PILL_SHAPES, type Medicine, type PillColor } from '../lib/types';
+import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
 import { BigButton, ChoiceChip, PillAvatar, styles } from './ui';
 
 export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
@@ -25,7 +26,7 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
     try {
       setError('');
       if (fromCamera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-        setError('Camera permission is needed to take a photo.');
+        setError('拍照需要相機權限。');
         return;
       }
       const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, allowsEditing: true };
@@ -34,48 +35,48 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
         : await ImagePicker.launchImageLibraryAsync(options);
       if (!result.canceled) set({ photoUri: await keepPhoto(result.assets[0]) });
     } catch {
-      setError('Could not add the photo.');
+      setError('無法加入照片。');
     }
   }
 
   function save() {
-    const entries = timesText.split(/[,，\s]+/).filter(Boolean);
+    const entries = timesText.split(/[,，、\s]+/).filter(Boolean);
     const times = entries.map(parseTime);
-    if (!medicine.name.trim()) return setError('Please enter the medicine name.');
-    if (entries.length === 0 || times.includes(null)) return setError('Enter times like 08:00, 20:00 (24-hour clock).');
+    if (!medicine.name.trim()) return setError('請輸入藥品名稱。');
+    if (entries.length === 0 || times.includes(null)) return setError('請以 24 小時制輸入時間，例如 08:00, 20:00。');
     onSave({ ...medicine, name: medicine.name.trim(), times: [...new Set(times as string[])].sort() });
   }
 
   return (
     <View style={styles.stack}>
-      <TextInput mode="outlined" label="Medicine name" value={medicine.name} onChangeText={(name) => set({ name })} />
-      <TextInput mode="outlined" label="How much (e.g. 1 tablet)" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
-      <TextInput mode="outlined" label="Times each day (e.g. 08:00, 20:00)" value={timesText} onChangeText={setTimesText} />
-      <Text variant="titleMedium">Color</Text>
+      <TextInput mode="outlined" label="藥品名稱" value={medicine.name} onChangeText={(name) => set({ name })} />
+      <TextInput mode="outlined" label="劑量（例如：1 顆）" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
+      <TextInput mode="outlined" label="每天服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
+      <Text variant="titleMedium">顏色</Text>
       <View style={styles.row}>
         {(Object.keys(PILL_COLORS) as PillColor[]).map((color) => (
-          <ChoiceChip key={color} label={color} swatch={PILL_COLORS[color]} selected={medicine.color === color} onPress={() => set({ color })} />
+          <ChoiceChip key={color} label={COLOR_LABELS[color]} swatch={PILL_COLORS[color]} selected={medicine.color === color} onPress={() => set({ color })} />
         ))}
       </View>
-      <Text variant="titleMedium">Shape</Text>
+      <Text variant="titleMedium">形狀</Text>
       <View style={styles.row}>
         {PILL_SHAPES.map((shape) => (
-          <ChoiceChip key={shape} label={shape} selected={medicine.shape === shape} onPress={() => set({ shape })} />
+          <ChoiceChip key={shape} label={SHAPE_LABELS[shape]} selected={medicine.shape === shape} onPress={() => set({ shape })} />
         ))}
       </View>
       <View style={styles.center}>
         <PillAvatar medicine={medicine} />
       </View>
-      <BigButton mode="outlined" icon="camera" onPress={() => pickPhoto(true)}>Take a photo</BigButton>
-      <BigButton mode="outlined" icon="image" onPress={() => pickPhoto(false)}>Choose a picture</BigButton>
-      <TextInput mode="outlined" label="Notes" value={medicine.notes} onChangeText={(notes) => set({ notes })} multiline />
+      <BigButton mode="outlined" icon="camera" onPress={() => pickPhoto(true)}>拍照</BigButton>
+      <BigButton mode="outlined" icon="image" onPress={() => pickPhoto(false)}>選擇相片</BigButton>
+      <TextInput mode="outlined" label="備註" value={medicine.notes} onChangeText={(notes) => set({ notes })} multiline />
       {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: colors.error }}>{error}</Text>}
-      <BigButton icon="content-save" onPress={save}>Save</BigButton>
-      <BigButton mode="text" onPress={onCancel}>Cancel</BigButton>
+      <BigButton icon="content-save" onPress={save}>儲存</BigButton>
+      <BigButton mode="text" onPress={onCancel}>取消</BigButton>
       {onDelete && (
         // Two taps to delete; native alert dialogs do not work on web.
         <BigButton mode={confirming ? 'contained' : 'text'} buttonColor={confirming ? colors.error : undefined} textColor={confirming ? colors.onError : colors.error} icon="delete" onPress={confirming ? onDelete : () => setConfirming(true)}>
-          {confirming ? 'Tap again to delete' : 'Delete'}
+          {confirming ? '再按一次即刪除' : '刪除'}
         </BigButton>
       )}
     </View>

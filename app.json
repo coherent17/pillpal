@@ -21,8 +21,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "PillPal uses the camera to photograph your pills.",
-          "photosPermission": "PillPal uses your photos so you can attach a picture of a pill."
+          "cameraPermission": "PillPal 需要使用相機拍攝您的藥品。",
+          "photosPermission": "PillPal 需要讀取相片，以便加入藥品圖片。"
         }
       ]
     ],

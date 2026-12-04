@@ -1,10 +1,12 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, Text, View } from 'react-native';
+import { Appbar, BottomNavigation, PaperProvider, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { MedicineForm } from './src/components/MedicineForm';
-import { Button, Chip, styles, theme } from './src/components/ui';
+import { BigButton, styles } from './src/components/ui';
 import { enableReminders, syncReminders } from './src/lib/reminders';
 import { pruneLog } from './src/lib/schedule';
 import { loadData, saveData, type Data } from './src/lib/storage';
@@ -12,8 +14,13 @@ import type { Medicine } from './src/lib/types';
 import { MedicinesScreen } from './src/screens/MedicinesScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
+import { theme } from './src/theme';
 
-const TABS = ['Today', 'My Pills', 'Search'] as const;
+const TABS = [
+  { key: 'Today', title: 'Today', focusedIcon: 'calendar-check' },
+  { key: 'My Pills', title: 'My Pills', focusedIcon: 'pill' },
+  { key: 'Search', title: 'Search', focusedIcon: 'magnify' },
+] as const;
 
 const blank = (name = ''): Medicine => ({
   id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -22,7 +29,7 @@ const blank = (name = ''): Medicine => ({
 
 export default function App() {
   const [data, setData] = useState<Data | null>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Today');
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('Today');
   const [editing, setEditing] = useState<Medicine | null>(null);
   const [allowed, setAllowed] = useState(false);
   const [now, setNow] = useState(new Date());
@@ -83,40 +90,53 @@ export default function App() {
     });
   }
 
+  const title = !editing ? tab : data?.medicines.some((m) => m.id === editing.id) ? 'Edit medicine' : 'Add medicine';
+
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-        <StatusBar style="dark" />
-        <ScrollView
-          key={editing ? 'form' : tab}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.screen, { width: '100%', maxWidth: 640, alignSelf: 'center' }]}
-        >
-          {!!error && <Text accessibilityRole="alert" style={[styles.body, { color: theme.danger }]}>{error}</Text>}
-          {!data ? (
-            <Text style={styles.body}>Loading…</Text>
-          ) : editing ? (
-            <MedicineForm
-              initial={editing}
-              onSave={save}
-              onCancel={() => setEditing(null)}
-              onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
+      <PaperProvider
+        theme={theme}
+        settings={{ icon: ({ name, color, size }) => <MaterialCommunityIcons name={name as any} color={color} size={size} /> }}
+      >
+        <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.background }}>
+          <StatusBar style="dark" />
+          <Appbar.Header elevated>
+            <Appbar.Content title={title} />
+          </Appbar.Header>
+          <ScrollView
+            key={editing ? 'form' : tab}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
+          >
+            {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: theme.colors.error }}>{error}</Text>}
+            {!data ? (
+              <Text variant="bodyLarge">Loading…</Text>
+            ) : editing ? (
+              <MedicineForm
+                initial={editing}
+                onSave={save}
+                onCancel={() => setEditing(null)}
+                onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
+              />
+            ) : (
+              <View style={styles.stack}>
+                {!allowed && tab === 'Today' && (
+                  <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>Turn on reminders</BigButton>
+                )}
+                {tab === 'Today' && <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} />}
+                {tab === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
+                {tab === 'Search' && <SearchScreen onAdd={(name) => setEditing(blank(name))} />}
+              </View>
+            )}
+          </ScrollView>
+          {!editing && (
+            <BottomNavigation.Bar
+              navigationState={{ index: TABS.findIndex((t) => t.key === tab), routes: [...TABS] }}
+              onTabPress={({ route }) => setTab(route.key as (typeof TABS)[number]['key'])}
             />
-          ) : (
-            <>
-              {!allowed && tab === 'Today' && <Button label="🔔 Turn on reminders" onPress={turnOnReminders} />}
-              {tab === 'Today' && <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} />}
-              {tab === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
-              {tab === 'Search' && <SearchScreen onAdd={(name) => setEditing(blank(name))} />}
-            </>
           )}
-        </ScrollView>
-        {!editing && (
-          <View style={[styles.row, { justifyContent: 'center', padding: 12, backgroundColor: theme.card }]}>
-            {TABS.map((t) => <Chip key={t} label={t} selected={tab === t} onPress={() => setTab(t)} />)}
-          </View>
-        )}
-      </SafeAreaView>
+        </SafeAreaView>
+      </PaperProvider>
     </SafeAreaProvider>
   );
 }

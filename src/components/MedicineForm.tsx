@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Image, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Text, TextInput, useTheme } from 'react-native-paper';
 
 import { keepPhoto } from '../lib/photos';
 import { parseTime } from '../lib/schedule';
 import { PILL_COLORS, PILL_SHAPES, type Medicine, type PillColor } from '../lib/types';
-import { Button, Chip, styles, theme } from './ui';
+import { BigButton, ChoiceChip, PillAvatar, styles } from './ui';
 
 export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   initial: Medicine;
@@ -13,6 +14,7 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   onCancel: () => void;
   onDelete?: () => void;
 }) {
+  const { colors } = useTheme();
   const [medicine, setMedicine] = useState(initial);
   const [timesText, setTimesText] = useState(initial.times.join(', '));
   const [error, setError] = useState('');
@@ -45,37 +47,36 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   }
 
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={styles.title}>{onDelete ? 'Edit medicine' : 'Add medicine'}</Text>
-      <Text style={styles.body}>Name</Text>
-      <TextInput accessibilityLabel="Name" style={styles.input} value={medicine.name} onChangeText={(name) => set({ name })} />
-      <Text style={styles.body}>How much (e.g. 1 tablet)</Text>
-      <TextInput accessibilityLabel="Dose" style={styles.input} value={medicine.dose} onChangeText={(dose) => set({ dose })} />
-      <Text style={styles.body}>Times each day (e.g. 08:00, 20:00)</Text>
-      <TextInput accessibilityLabel="Times" style={styles.input} value={timesText} onChangeText={setTimesText} />
-      <Text style={styles.body}>Color</Text>
+    <View style={styles.stack}>
+      <TextInput mode="outlined" label="Medicine name" value={medicine.name} onChangeText={(name) => set({ name })} />
+      <TextInput mode="outlined" label="How much (e.g. 1 tablet)" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
+      <TextInput mode="outlined" label="Times each day (e.g. 08:00, 20:00)" value={timesText} onChangeText={setTimesText} />
+      <Text variant="titleMedium">Color</Text>
       <View style={styles.row}>
         {(Object.keys(PILL_COLORS) as PillColor[]).map((color) => (
-          <Chip key={color} label={color} swatch={PILL_COLORS[color]} selected={medicine.color === color} onPress={() => set({ color })} />
+          <ChoiceChip key={color} label={color} swatch={PILL_COLORS[color]} selected={medicine.color === color} onPress={() => set({ color })} />
         ))}
       </View>
-      <Text style={styles.body}>Shape</Text>
+      <Text variant="titleMedium">Shape</Text>
       <View style={styles.row}>
         {PILL_SHAPES.map((shape) => (
-          <Chip key={shape} label={shape} selected={medicine.shape === shape} onPress={() => set({ shape })} />
+          <ChoiceChip key={shape} label={shape} selected={medicine.shape === shape} onPress={() => set({ shape })} />
         ))}
       </View>
-      {medicine.photoUri && <Image source={{ uri: medicine.photoUri }} style={styles.photo} />}
-      <Button kind="plain" label="Take a photo" onPress={() => pickPhoto(true)} />
-      <Button kind="plain" label="Choose a picture" onPress={() => pickPhoto(false)} />
-      <Text style={styles.body}>Notes</Text>
-      <TextInput accessibilityLabel="Notes" style={styles.input} value={medicine.notes} onChangeText={(notes) => set({ notes })} multiline />
-      {!!error && <Text accessibilityRole="alert" style={[styles.body, { color: theme.danger }]}>{error}</Text>}
-      <Button label="Save" onPress={save} />
-      <Button kind="plain" label="Cancel" onPress={onCancel} />
+      <View style={styles.center}>
+        <PillAvatar medicine={medicine} />
+      </View>
+      <BigButton mode="outlined" icon="camera" onPress={() => pickPhoto(true)}>Take a photo</BigButton>
+      <BigButton mode="outlined" icon="image" onPress={() => pickPhoto(false)}>Choose a picture</BigButton>
+      <TextInput mode="outlined" label="Notes" value={medicine.notes} onChangeText={(notes) => set({ notes })} multiline />
+      {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: colors.error }}>{error}</Text>}
+      <BigButton icon="content-save" onPress={save}>Save</BigButton>
+      <BigButton mode="text" onPress={onCancel}>Cancel</BigButton>
       {onDelete && (
         // Two taps to delete; native alert dialogs do not work on web.
-        <Button kind="danger" label={confirming ? 'Tap again to delete' : 'Delete'} onPress={confirming ? onDelete : () => setConfirming(true)} />
+        <BigButton mode={confirming ? 'contained' : 'text'} buttonColor={confirming ? colors.error : undefined} textColor={confirming ? colors.onError : colors.error} icon="delete" onPress={confirming ? onDelete : () => setConfirming(true)}>
+          {confirming ? 'Tap again to delete' : 'Delete'}
+        </BigButton>
       )}
     </View>
   );

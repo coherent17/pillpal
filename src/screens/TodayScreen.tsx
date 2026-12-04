@@ -1,8 +1,10 @@
-import { Image, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Card, ProgressBar, Text, useTheme } from 'react-native-paper';
 
-import { Button, PillLabel, styles, theme } from '../components/ui';
+import { BigButton, PillSummary, styles } from '../components/ui';
 import { dosesForDay } from '../lib/schedule';
 import type { DoseLog, Medicine } from '../lib/types';
+import { SUCCESS } from '../theme';
 
 export function TodayScreen({ medicines, log, now, onToggle }: {
   medicines: Medicine[];
@@ -10,27 +12,38 @@ export function TodayScreen({ medicines, log, now, onToggle }: {
   now: Date;
   onToggle: (key: string) => void;
 }) {
+  const { colors } = useTheme();
   const doses = dosesForDay(medicines, log, now);
+  const taken = doses.filter((d) => d.status === 'taken').length;
+
+  if (doses.length === 0) {
+    return <Text variant="bodyLarge">No medicines yet. Add one under “My Pills”.</Text>;
+  }
+
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={styles.title}>Today</Text>
-      {doses.length === 0 && <Text style={styles.body}>No medicines yet. Add one under “My Pills”.</Text>}
+    <View style={styles.stack}>
+      <Card mode="contained">
+        <Card.Content style={styles.stack}>
+          <Text variant="headlineSmall">{taken} of {doses.length} taken today</Text>
+          <ProgressBar progress={taken / doses.length} style={{ height: 12, borderRadius: 6 }} />
+        </Card.Content>
+      </Card>
       {doses.map(({ key, medicine, time, status }) => (
-        <View key={key} style={[styles.card, status === 'due' && { borderWidth: 3, borderColor: theme.danger }]}>
-          <Text style={styles.heading}>{time} · {medicine.name}</Text>
-          {!!medicine.dose && <Text style={styles.body}>{medicine.dose}</Text>}
-          <PillLabel medicine={medicine} />
-          {medicine.photoUri && <Image source={{ uri: medicine.photoUri }} style={styles.photo} />}
-          {status === 'due' && <Text style={[styles.body, { color: theme.danger }]}>Not taken yet</Text>}
-          {status === 'taken' ? (
-            <>
-              <Text style={[styles.heading, { color: theme.success }]}>✓ Taken</Text>
-              <Button kind="plain" label="Undo" onPress={() => onToggle(key)} />
-            </>
-          ) : (
-            <Button label="I took it" onPress={() => onToggle(key)} />
-          )}
-        </View>
+        <Card key={key} style={status === 'due' && { borderWidth: 3, borderColor: colors.error }}>
+          <Card.Content style={styles.stack}>
+            <Text variant="headlineMedium">{time}</Text>
+            <PillSummary medicine={medicine} title={medicine.name} />
+            {status === 'due' && <Text variant="titleMedium" style={{ color: colors.error }}>Not taken yet</Text>}
+            {status === 'taken' ? (
+              <>
+                <Text variant="titleLarge" style={{ color: SUCCESS }}>✓ Taken</Text>
+                <BigButton mode="text" onPress={() => onToggle(key)}>Undo</BigButton>
+              </>
+            ) : (
+              <BigButton icon="check" onPress={() => onToggle(key)}>I took it</BigButton>
+            )}
+          </Card.Content>
+        </Card>
       ))}
     </View>
   );

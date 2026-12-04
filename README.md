@@ -1,6 +1,6 @@
 # PillPal 💊
 
-A medicine reminder for older adults, for Android, iOS and the web, built with Expo (React Native).
+A medicine reminder for older adults, for Android, iOS and the web, built with Expo (React Native) and [React Native Paper](https://reactnativepaper.com/) (Material Design 3).
 
 > **Status:** first version. It has not yet been installed, run or tested.
 

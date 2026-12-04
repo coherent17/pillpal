@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Card, Text } from 'react-native-paper';
 
-import { Button, Chip, PillLabel, styles } from '../components/ui';
+import { BigButton, ChoiceChip, PillSummary, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 
@@ -16,31 +17,32 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
   const shown = active ? medicines.filter((m) => m.color === active) : medicines;
 
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={styles.title}>My Pills</Text>
-      <Button label="+ Add medicine" onPress={onAdd} />
+    <View style={styles.stack}>
+      <BigButton icon="plus" onPress={onAdd}>Add medicine</BigButton>
       {used.length > 1 && (
         <View style={styles.row}>
-          <Chip label="All" selected={!active} onPress={() => setFilter(null)} />
+          <ChoiceChip label="All" selected={!active} onPress={() => setFilter(null)} />
           {used.map((color) => (
-            <Chip key={color} label={color} swatch={PILL_COLORS[color]} selected={active === color} onPress={() => setFilter(color)} />
+            <ChoiceChip key={color} label={color} swatch={PILL_COLORS[color]} selected={active === color} onPress={() => setFilter(color)} />
           ))}
         </View>
       )}
       {shown.map((m) => (
-        <View key={m.id} style={styles.card}>
-          <Text style={styles.heading}>{m.name}</Text>
-          <Text style={styles.body}>{[m.dose, m.times.join(', ')].filter(Boolean).join(' · ')}</Text>
-          <PillLabel medicine={m} />
-          {m.photoUri && <Image source={{ uri: m.photoUri }} style={styles.photo} />}
-          {!!m.notes && <Text style={styles.body}>{m.notes}</Text>}
-          <Button kind="plain" label="Edit" onPress={() => onEdit(m)} />
-        </View>
+        <Card key={m.id}>
+          <Card.Content style={styles.stack}>
+            <PillSummary medicine={m} title={m.name} />
+            <Text variant="titleMedium">Every day at {m.times.join(', ')}</Text>
+            {!!m.notes && <Text variant="bodyLarge">{m.notes}</Text>}
+            <BigButton mode="outlined" icon="pencil" onPress={() => onEdit(m)}>Edit</BigButton>
+          </Card.Content>
+        </Card>
       ))}
       {canExportCalendar && medicines.length > 0 && (
         <>
-          <Button kind="plain" label="Add reminders to phone calendar" onPress={() => exportCalendar(medicines)} />
-          <Text style={styles.body}>If you change a medicine, update your calendar too.</Text>
+          <BigButton mode="contained-tonal" icon="calendar-export" onPress={() => exportCalendar(medicines)}>
+            Export to calendar
+          </BigButton>
+          <Text variant="bodyMedium">Open the file on your phone to get calendar alarms. If you change a medicine, update your calendar too.</Text>
         </>
       )}
     </View>

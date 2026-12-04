@@ -1,78 +1,69 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import { Button, Chip, Text } from 'react-native-paper';
 
-import { PILL_COLORS, type Medicine } from '../lib/types';
+import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 
-export const theme = {
-  background: '#f6f4ef',
-  card: '#ffffff',
-  text: '#1b1b1b',
-  muted: '#4f4f4f',
-  primary: '#0b57a4',
-  danger: '#a31515',
-  success: '#1e6b34',
-};
+const LIGHT: PillColor[] = ['White', 'Yellow', 'Orange', 'Pink', 'Gray'];
 
-export function Button({ label, onPress, kind = 'primary', disabled }: {
-  label: string;
-  onPress: () => void;
-  kind?: 'primary' | 'plain' | 'danger';
-  disabled?: boolean;
-}) {
-  const color = kind === 'danger' ? theme.danger : theme.primary;
-  const filled = kind !== 'plain';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.button, { borderColor: color, backgroundColor: filled ? color : theme.card, opacity: disabled ? 0.5 : 1 }]}
-    >
-      <Text style={[styles.buttonText, { color: filled ? '#fff' : color }]}>{label}</Text>
-    </Pressable>
-  );
+/** A Material button sized for easy tapping. */
+export function BigButton(props: ComponentProps<typeof Button>) {
+  return <Button mode="contained" {...props} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} />;
 }
 
-export function Chip({ label, selected, swatch, onPress }: {
+export function ChoiceChip({ label, selected, swatch, onPress }: {
   label: string;
   selected: boolean;
   swatch?: string;
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+    <Chip
+      mode={selected ? 'flat' : 'outlined'}
+      selected={selected}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={styles.chip}
+      icon={swatch ? () => <View style={[styles.swatch, { backgroundColor: swatch }]} /> : undefined}
     >
-      {swatch && <View style={[styles.swatch, { backgroundColor: swatch }]} />}
-      <Text style={[styles.chipText, selected && { color: '#fff' }]}>{label}</Text>
-    </Pressable>
+      {selected && swatch ? `✓ ${label}` : label}
+    </Chip>
   );
 }
 
-export function PillLabel({ medicine }: { medicine: Medicine }) {
+/** The pill's photo, or a circle in the pill's color. */
+export function PillAvatar({ medicine }: { medicine: Medicine }) {
+  if (medicine.photoUri) {
+    return <Image accessibilityLabel={`Photo of ${medicine.name}`} source={{ uri: medicine.photoUri }} style={styles.avatar} />;
+  }
   return (
-    <View style={styles.row}>
-      <View style={[styles.swatch, { backgroundColor: PILL_COLORS[medicine.color] }]} />
-      <Text style={styles.body}>{medicine.color} · {medicine.shape}</Text>
+    <View style={[styles.avatar, styles.center, { backgroundColor: PILL_COLORS[medicine.color] }]}>
+      <MaterialCommunityIcons name="pill" size={36} color={LIGHT.includes(medicine.color) ? '#222' : '#fff'} />
+    </View>
+  );
+}
+
+export function PillSummary({ medicine, title }: { medicine: Medicine; title: string }) {
+  return (
+    <View style={styles.summary}>
+      <PillAvatar medicine={medicine} />
+      <View style={{ flex: 1 }}>
+        <Text variant="titleLarge">{title}</Text>
+        {!!medicine.dose && <Text variant="bodyLarge">{medicine.dose}</Text>}
+        <Text variant="bodyMedium">{medicine.color} · {medicine.shape}</Text>
+      </View>
     </View>
   );
 }
 
 export const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 12 },
-  title: { fontSize: 30, fontWeight: '700', color: theme.text },
-  heading: { fontSize: 24, fontWeight: '700', color: theme.text },
-  body: { fontSize: 20, color: theme.muted },
-  card: { backgroundColor: theme.card, borderRadius: 16, padding: 16, gap: 10 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  button: { minHeight: 56, borderRadius: 12, borderWidth: 2, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 20, fontWeight: '700' },
-  chip: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 24, borderWidth: 2, borderColor: theme.primary, backgroundColor: theme.card },
-  chipSelected: { backgroundColor: theme.primary },
-  chipText: { fontSize: 18, color: theme.text },
-  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: '#555' },
-  input: { minHeight: 56, fontSize: 20, borderWidth: 2, borderColor: '#888', borderRadius: 12, paddingHorizontal: 14, backgroundColor: theme.card, color: theme.text },
-  photo: { width: 96, height: 96, borderRadius: 12 },
+  stack: { gap: 16 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 1, borderColor: '#777' },
+  swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#555' },
+  chip: { minHeight: 44, justifyContent: 'center' },
+  buttonContent: { minHeight: 56 },
+  buttonLabel: { fontSize: 19, lineHeight: 24 },
 });

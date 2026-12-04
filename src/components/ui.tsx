@@ -5,6 +5,7 @@ import { Button, Chip, Text, useTheme } from 'react-native-paper';
 
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
+import { PillIcon } from './PillIcon';
 
 const LIGHT: PillColor[] = ['White', 'Yellow', 'Orange', 'Pink', 'Gray', 'Other'];
 
@@ -35,16 +36,12 @@ export function ChoiceChip({ label, selected, swatch, onPress }: {
   );
 }
 
-/** The pill's photo, or a circle in the pill's color. */
+/** The pill's photo, or a drawing in its shape and color. */
 export function PillAvatar({ medicine }: { medicine: Medicine }) {
   if (medicine.photoUri) {
     return <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: medicine.photoUri }} style={styles.avatar} />;
   }
-  return (
-    <View style={[styles.avatar, styles.center, { backgroundColor: PILL_COLORS[medicine.color] }]}>
-      <MaterialCommunityIcons name="pill" size={36} color={isLight(medicine.color) ? '#222' : '#fff'} />
-    </View>
-  );
+  return <PillIcon color={medicine.color} shape={medicine.shape} />;
 }
 
 export function PillSummary({ medicine, title }: { medicine: Medicine; title: string }) {
@@ -53,7 +50,7 @@ export function PillSummary({ medicine, title }: { medicine: Medicine; title: st
       <PillAvatar medicine={medicine} />
       <View style={{ flex: 1 }}>
         <Text variant="titleLarge">{title}</Text>
-        {!!medicine.dose && <Text variant="bodyLarge">{medicine.dose}</Text>}
+        {!!(medicine.dose || medicine.meal) && <Text variant="bodyLarge">{[medicine.dose, medicine.meal].filter(Boolean).join(' · ')}</Text>}
         <Text variant="bodyMedium">{COLOR_LABELS[medicine.color]} · {SHAPE_LABELS[medicine.shape]}</Text>
       </View>
     </View>

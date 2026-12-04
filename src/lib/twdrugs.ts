@@ -2,8 +2,6 @@
 import type { PillColor, PillShape } from './types';
 
 const IMAGE_PREFIX = 'https://mcp.fda.gov.tw/insert/shapeImg/';
-// Small previews made by scripts/build_thumbnails.py during deployment.
-const THUMB_PREFIX = 'https://coherent17.github.io/pillpal/thumbs/';
 
 export interface TwDrug {
   id: string;
@@ -25,8 +23,6 @@ export interface TwData {
 }
 
 export const imageUrl = (drug: TwDrug) => (drug.img ? IMAGE_PREFIX + drug.img : undefined);
-
-export const thumbnailUrl = (drug: TwDrug) => (drug.img ? `${THUMB_PREFIX}${drug.img.split('?')[0]}.webp` : undefined);
 
 const COLORS: Record<string, PillColor> = {
   白: 'White', 黃: 'Yellow', 橘: 'Orange', 粉: 'Pink', 紅: 'Red', 藍: 'Blue', 綠: 'Green', 紫: 'Purple', 棕: 'Brown', 灰: 'Gray',

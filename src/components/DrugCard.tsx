@@ -4,21 +4,19 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
 
-import { categoryLabel, imageUrl, thumbnailUrl, type TwDrug } from '../lib/twdrugs';
+import { categoryLabel, imageUrl, type TwDrug } from '../lib/twdrugs';
 import { styles } from './ui';
 
 export function DrugPhoto({ drug, large }: { drug: TwDrug; large?: boolean }) {
-  // Lists try the small preview first; the original is the fallback.
-  const sources = (large ? [imageUrl(drug)] : [thumbnailUrl(drug), imageUrl(drug)]).filter((s): s is string => !!s);
-  const [attempt, setAttempt] = useState(0);
+  const uri = imageUrl(drug);
   const [ready, setReady] = useState(false);
-  const uri = sources[attempt];
+  const [failed, setFailed] = useState(false);
   const size = large ? local.large : local.small;
-  if (!uri) {
+  if (!uri || failed) {
     return (
       <View style={[size, local.frame, styles.center]}>
         <MaterialCommunityIcons name="image-off-outline" size={32} color="#777" />
-        <Text variant="labelSmall">{sources.length ? '照片載入失敗' : '無照片'}</Text>
+        <Text variant="labelSmall">{uri ? '照片載入失敗' : '無照片'}</Text>
       </View>
     );
   }
@@ -32,7 +30,7 @@ export function DrugPhoto({ drug, large }: { drug: TwDrug; large?: boolean }) {
         cachePolicy="disk"
         recyclingKey={drug.id}
         onLoad={() => setReady(true)}
-        onError={() => setAttempt(attempt + 1)}
+        onError={() => setFailed(true)}
         style={{ width: '100%', height: '100%' }}
       />
     </View>

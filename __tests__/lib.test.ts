@@ -1,4 +1,7 @@
 import { parseBackup, serializeBackup } from '../src/lib/backup';
+import { daysLeft, flipDose } from '../src/lib/doses';
+import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
+import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { doseKey, dosesForDay, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
@@ -87,10 +90,37 @@ test('home page summary', () => {
 });
 
 test('backups round-trip and bad files are rejected', () => {
-  const data = { medicines: [{ ...med, photoUri: 'file:///other/phone.jpg' }], log: { k: 'v' } };
+  const empty = { measurements: [], profile: EMPTY_PROFILE };
+  const data = { ...empty, medicines: [{ ...med, photoUri: 'file:///other/phone.jpg', stock: 5 }], log: { k: 'v' } };
   const restored = parseBackup(serializeBackup(data));
-  expect(restored).toEqual({ medicines: [med], log: { k: 'v' } });
+  expect(restored).toEqual({ ...empty, medicines: [{ ...med, stock: 5 }], log: { k: 'v' } });
   expect(() => parseBackup('hello')).toThrow('這不是');
   expect(() => parseBackup('{"medicines":[]}')).toThrow('這不是');
-  expect(() => parseBackup(serializeBackup({ medicines: [{ ...med, times: ['99:00'] }], log: {} }))).toThrow('不完整');
+  expect(() => parseBackup(serializeBackup({ ...empty, medicines: [{ ...med, times: ['99:00'] }], log: {} }))).toThrow('不完整');
+});
+
+const base = { log: {}, measurements: [], profile: EMPTY_PROFILE };
+
+test('taking a dose uses up pills and undo gives them back', () => {
+  const now = new Date(2026, 11, 4, 9, 0);
+  const key = doseKey(now, 'a', '08:00');
+  const start = { ...base, medicines: [{ ...med, stock: 1, perDose: 2 }] };
+  const taken = flipDose(start, key, now);
+  expect(taken.medicines[0].stock).toBe(0);
+  expect(flipDose(taken, key, now).medicines[0].stock).toBe(1);
+  expect(daysLeft({ ...med, stock: 9 })).toBe(4);
+  expect(daysLeft(med)).toBeNull();
+});
+
+test('health records reject typing mistakes', () => {
+  const now = new Date(2026, 11, 4);
+  expect(readMeasurement('bp', { value: '120', value2: '80', pulse: '' }, now)).toMatchObject({ value: 120, value2: 80 });
+  expect(typeof readMeasurement('bp', { value: '80', value2: '120', pulse: '' }, now)).toBe('string');
+  expect(typeof readMeasurement('sugar', { value: '', value2: '', pulse: '' }, now)).toBe('string');
+});
+
+test('reports for family and emergencies', () => {
+  const data = { ...base, medicines: [{ ...med, meal: '飯後' as const }] };
+  expect(todayReport(data, new Date(2026, 11, 4, 9, 0))).toContain('未服用 08:00 Aspirin');
+  expect(emergencyText({ ...EMPTY_PROFILE, allergies: '青黴素' }, data.medicines)).toContain('過敏：青黴素');
 });

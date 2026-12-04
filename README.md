@@ -10,6 +10,9 @@ A medicine reminder for older adults, for Android, iOS and the web, built with E
 - Pill list with color, shape and photo, filterable by color
 - Drug search by Chinese or English name, symptom, or pill appearance (color, shape, imprint) with photos, from [Taiwan FDA open data](https://data.fda.gov.tw/)
 - Side effect information from [openFDA](https://open.fda.gov/apis/) (English)
+- Meal timing, remaining pill count with refill warning, read aloud, and a daily report to share with family
+- Blood pressure, blood sugar and weight records, and an emergency medication card
+- Installable web app that opens offline
 - Adjustable text size, high contrast, and backup and restore
 - Data stays on the device. Only search terms are sent to openFDA.
 
@@ -60,7 +63,7 @@ npx eas-cli@latest submit --platform ios
 python3 scripts/build_tw_data.py
 ```
 
-Pill photos can be several megabytes, so deployment makes small previews (`scripts/build_thumbnails.py`). Each run works for up to 25 minutes and caches the results; a scheduled run every few days continues the job. Run the CI workflow manually to finish sooner.
+Pill photos load directly from the Taiwan FDA server and can be several megabytes. That server refuses scripted downloads, so the app does not make its own previews.
 
 ## Disclaimer
 

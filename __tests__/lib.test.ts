@@ -1,6 +1,6 @@
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
-import { doseKey, dosesForDay, parseTime, pruneLog, toggleTime } from '../src/lib/schedule';
+import { doseKey, dosesForDay, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Medicine } from '../src/lib/types';
 
@@ -73,4 +73,14 @@ test('quick time buttons add and remove times', () => {
   expect(toggleTime('08:00', '21:00')).toBe('08:00, 21:00');
   expect(toggleTime('8, 21:00', '08:00')).toBe('21:00');
   expect(toggleTime('', '12:00')).toBe('12:00');
+});
+
+test('home page summary', () => {
+  const now = new Date(2026, 11, 4, 12, 30);
+  const log = { [doseKey(now, 'a', '08:00')]: 'x', '2026-12-02|a|08:00': 'y' };
+  expect(nextStep(dosesForDay([med], log, now), now)).toBe('下一次 20:00，還有 7 小時 30 分鐘');
+  expect(nextStep(dosesForDay([med], {}, now), now)).toBe('有 1 次的藥還沒吃');
+  expect(periodOf('08:00')).toBe('早上');
+  expect(periodOf('21:00')).toBe('睡前');
+  expect(weekHistory(log, now).map((d) => d.taken)).toEqual([0, 0, 0, 0, 1, 0, 1]);
 });

@@ -5,8 +5,9 @@ import { Text, TextInput, useTheme } from 'react-native-paper';
 
 import { keepPhoto } from '../lib/photos';
 import { parseTime, splitTimes, toggleTime } from '../lib/schedule';
-import { PILL_COLORS, PILL_SHAPES, type Medicine, type PillColor } from '../lib/types';
-import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
+import { PILL_SHAPES, type Medicine } from '../lib/types';
+import { SHAPE_LABELS } from '../lib/zh';
+import { ColorPicker } from './ColorPicker';
 import { BigButton, ChoiceChip, PillAvatar, styles } from './ui';
 
 const DOSES = ['半顆', '1 顆', '2 顆', '1 包'];
@@ -59,6 +60,7 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   return (
     <View style={styles.stack}>
       <TextInput mode="outlined" label="藥品名稱" value={medicine.name} onChangeText={(name) => set({ name })} />
+      <Text variant="titleMedium">每次吃多少？</Text>
       <View style={styles.row}>
         {DOSES.map((dose) => (
           <ChoiceChip key={dose} label={dose} selected={medicine.dose === dose} onPress={() => set({ dose })} />
@@ -78,11 +80,7 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
       </View>
       <TextInput mode="outlined" label="每天服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
       <Text variant="titleMedium">顏色</Text>
-      <View style={styles.row}>
-        {(Object.keys(PILL_COLORS) as PillColor[]).map((color) => (
-          <ChoiceChip key={color} label={COLOR_LABELS[color]} swatch={PILL_COLORS[color]} selected={medicine.color === color} onPress={() => set({ color })} />
-        ))}
-      </View>
+      <ColorPicker selected={medicine.color} onSelect={(color) => set({ color })} />
       <Text variant="titleMedium">形狀</Text>
       <View style={styles.row}>
         {PILL_SHAPES.map((shape) => (

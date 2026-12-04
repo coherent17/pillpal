@@ -28,7 +28,8 @@ export const theme: MD3Theme = {
     surfaceVariant: '#dae5e4',
     onSurfaceVariant: '#2f3b3b',
     outline: '#5c6b6b',
-    elevation: { ...MD3LightTheme.colors.elevation, level1: '#ffffff', level2: '#e9f4f3' },
+    // The default higher levels are purple, which shows up in the search box and menus.
+    elevation: { level0: 'transparent', level1: '#ffffff', level2: '#e9f4f3', level3: '#e2efee', level4: '#dcebea', level5: '#d6e8e7' },
   },
 };
 

@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
-import { Appbar, BottomNavigation, PaperProvider, Text } from 'react-native-paper';
+import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { MedicineForm } from './src/components/MedicineForm';
@@ -49,6 +49,7 @@ export default function App() {
   const [allowed, setAllowed] = useState(false);
   const [now, setNow] = useState(new Date());
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
     // If loading fails, data stays null so nothing overwrites the saved medicines.
@@ -94,14 +95,16 @@ export default function App() {
     });
     setEditing(null);
     setTab('My Pills');
+    setNotice({ text: `已儲存「${medicine.name}」` });
   }
 
   function remove(id: string) {
     setData((d) => d && { ...d, medicines: d.medicines.filter((m) => m.id !== id) });
     setEditing(null);
+    setNotice({ text: '已刪除藥品' });
   }
 
-  function toggle(key: string) {
+  function flip(key: string) {
     setData((d) => {
       if (!d) return d;
       const log = { ...d.log };
@@ -109,6 +112,12 @@ export default function App() {
       else log[key] = new Date().toISOString();
       return { ...d, log };
     });
+  }
+
+  function toggle(key: string) {
+    const wasTaken = !!data?.log[key];
+    flip(key);
+    setNotice({ text: wasTaken ? '已改為尚未服用' : '已記錄，做得好！', undo: () => flip(key) });
   }
 
   const title = !editing
@@ -122,9 +131,9 @@ export default function App() {
         settings={{ icon: ({ name, color, size }) => <MaterialCommunityIcons name={name as any} color={color} size={size} /> }}
       >
         <SafeAreaView edges={editing ? ['left', 'right', 'bottom'] : ['left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.background }}>
-          <StatusBar style="dark" />
-          <Appbar.Header elevated>
-            <Appbar.Content title={title} />
+          <StatusBar style="light" />
+          <Appbar.Header elevated style={{ backgroundColor: theme.colors.primary }}>
+            <Appbar.Content title={title} color={theme.colors.onPrimary} />
           </Appbar.Header>
           {(!data || !!error) && (
             <View style={{ padding: 16 }}>
@@ -147,13 +156,22 @@ export default function App() {
               {key === 'Today' && (
                 <>
                   {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
-                  <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} />
+                  <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} />
                 </>
               )}
               {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
               {key === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
             </Page>
           ))}
+          <Snackbar
+            visible={!!notice}
+            onDismiss={() => setNotice(null)}
+            duration={5000}
+            wrapperStyle={{ bottom: editing ? 0 : 88 }}
+            action={notice?.undo ? { label: '復原', onPress: notice.undo } : undefined}
+          >
+            {notice?.text ?? ''}
+          </Snackbar>
           {!editing && (
             <BottomNavigation.Bar
               navigationState={{ index: TABS.findIndex((t) => t.key === tab), routes: [...TABS] }}

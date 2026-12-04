@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Card, Text } from 'react-native-paper';
+import { Card, Chip, Text } from 'react-native-paper';
 
+import { EmptyState } from '../components/EmptyState';
+import { FadeIn } from '../components/FadeIn';
 import { BigButton, ChoiceChip, PillSummary, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
@@ -17,6 +19,10 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
   const active = filter && used.includes(filter) ? filter : null;
   const shown = active ? medicines.filter((m) => m.color === active) : medicines;
 
+  if (medicines.length === 0) {
+    return <EmptyState icon="medical-bag" title="還沒有藥品" message="新增藥品，或到「查藥」找到後直接加入。" action="新增藥品" onAction={onAdd} />;
+  }
+
   return (
     <View style={styles.stack}>
       <BigButton icon="plus" onPress={onAdd}>新增藥品</BigButton>
@@ -28,17 +34,21 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
           ))}
         </View>
       )}
-      {shown.map((m) => (
-        <Card key={m.id}>
-          <Card.Content style={styles.stack}>
-            <PillSummary medicine={m} title={m.name} />
-            <Text variant="titleMedium">每天 {m.times.join('、')}</Text>
-            {!!m.notes && <Text variant="bodyLarge" numberOfLines={3}>{m.notes}</Text>}
-            <BigButton mode="outlined" icon="pencil" onPress={() => onEdit(m)}>編輯</BigButton>
-          </Card.Content>
-        </Card>
+      {shown.map((m, index) => (
+        <FadeIn key={m.id} delay={Math.min(index, 5) * 60}>
+          <Card onPress={() => onEdit(m)} accessibilityLabel={`編輯${m.name}`}>
+            <Card.Content style={styles.stack}>
+              <PillSummary medicine={m} title={m.name} />
+              <View style={styles.row}>
+                {m.times.map((time) => <Chip key={time} icon="clock-outline">{time}</Chip>)}
+              </View>
+              {!!m.notes && <Text variant="bodyLarge" numberOfLines={2}>{m.notes}</Text>}
+              <Text variant="labelLarge">點一下可編輯</Text>
+            </Card.Content>
+          </Card>
+        </FadeIn>
       ))}
-      {canExportCalendar && medicines.length > 0 && (
+      {canExportCalendar && (
         <>
           <BigButton mode="contained-tonal" icon="calendar-export" onPress={() => exportCalendar(medicines)}>
             匯出到行事曆

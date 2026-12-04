@@ -3,6 +3,9 @@ import { View } from 'react-native';
 import { ActivityIndicator, Card, Searchbar, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Bullets } from '../components/Bullets';
+import { ColorPicker } from '../components/ColorPicker';
+import { EmptyState } from '../components/EmptyState';
+import { FadeIn } from '../components/FadeIn';
 import { DrugCard } from '../components/DrugCard';
 import { DrugDetail } from '../components/DrugDetail';
 import { SideEffects } from '../components/SideEffects';
@@ -10,8 +13,8 @@ import { BigButton, ChoiceChip, styles } from '../components/ui';
 import { searchDrugs, toPoints, type DrugInfo } from '../lib/openfda';
 import { loadTwDrugs } from '../lib/twdata';
 import { searchByLook, searchByName, searchBySymptom, type TwData, type TwDrug } from '../lib/twdrugs';
-import { PILL_COLORS, PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../lib/types';
-import { COLOR_LABELS, COMMON_SYMPTOMS, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
+import { PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../lib/types';
+import { COMMON_SYMPTOMS, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
 
 const MODES = [
   { mode: 'name', label: '藥名' },
@@ -156,11 +159,7 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
       {mode === 'look' ? (
         <>
           <Text variant="titleMedium">藥丸顏色</Text>
-          <View style={styles.row}>
-            {(Object.keys(PILL_COLORS) as PillColor[]).map((c) => (
-              <ChoiceChip key={c} label={COLOR_LABELS[c]} swatch={PILL_COLORS[c]} selected={color === c} onPress={() => { setShown(PAGE); setColor(color === c ? undefined : c); }} />
-            ))}
-          </View>
+          <ColorPicker selected={color} onSelect={(c) => { setShown(PAGE); setColor(color === c ? undefined : c); }} />
           <Text variant="titleMedium">藥丸形狀</Text>
           <View style={styles.row}>
             {PILL_SHAPES.map((s) => (
@@ -209,7 +208,14 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
       )}
       {mode === 'symptom' && count > 0 && <Text variant="bodyLarge">以下藥品的適應症提到此症狀，指示藥與成藥排在前面。這不是用藥建議。</Text>}
       {mode === 'look' && count > 0 && <Text variant="bodyLarge">許多藥丸外觀相似，請勿只憑外觀判斷，請向藥師確認。</Text>}
-      {taiwan?.slice(0, shown).map((drug) => <DrugCard key={drug.id} drug={drug} onPress={() => setSelected(drug)} />)}
+      {taiwan?.slice(0, shown).map((drug, index) => (
+        <FadeIn key={drug.id} delay={(index % PAGE) * 50}>
+          <DrugCard drug={drug} onPress={() => setSelected(drug)} />
+        </FadeIn>
+      ))}
+      {mode === 'name' && !term && !loading && !error && (
+        <EmptyState icon="magnify" title="想查什麼藥？" message="輸入中文、英文藥名或成分，結果會自動出現。" />
+      )}
       {mode === 'sideEffect' && us?.drugs.slice(0, shown).map((drug) => <UsResult key={drug.id} drug={drug} term={us.term} />)}
       {count > shown && <BigButton mode="contained-tonal" onPress={() => setShown(shown + PAGE)}>載入更多</BigButton>}
 

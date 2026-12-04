@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
 import { Appbar, BottomNavigation, PaperProvider, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -28,9 +28,23 @@ const blank = (prefill: Partial<Medicine> = {}): Medicine => ({
   ...prefill,
 });
 
+function Page({ hidden, children }: { hidden?: boolean; children: ReactNode }) {
+  return (
+    <ScrollView
+      style={{ display: hidden ? 'none' : 'flex' }}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('Today');
+  // Pages stay mounted after the first visit, so search results and scroll position are kept.
+  const [visited, setVisited] = useState<string[]>(['Today']);
   const [editing, setEditing] = useState<Medicine | null>(null);
   const [allowed, setAllowed] = useState(false);
   const [now, setNow] = useState(new Date());
@@ -51,6 +65,10 @@ export default function App() {
   useEffect(() => {
     if (data) saveData(data).catch(() => setError('無法儲存，儲存空間可能已滿。'));
   }, [data]);
+
+  useEffect(() => {
+    setVisited((seen) => (seen.includes(tab) ? seen : [...seen, tab]));
+  }, [tab]);
 
   const medicines = data?.medicines;
   useEffect(() => {
@@ -108,32 +126,34 @@ export default function App() {
           <Appbar.Header elevated>
             <Appbar.Content title={title} />
           </Appbar.Header>
-          <ScrollView
-            key={editing ? 'form' : tab}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
-          >
-            {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: theme.colors.error }}>{error}</Text>}
-            {!data ? (
-              <Text variant="bodyLarge">載入中…</Text>
-            ) : editing ? (
+          {(!data || !!error) && (
+            <View style={{ padding: 16 }}>
+              {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: theme.colors.error }}>{error}</Text>}
+              {!data && !error && <Text variant="bodyLarge">載入中…</Text>}
+            </View>
+          )}
+          {data && editing && (
+            <Page>
               <MedicineForm
                 initial={editing}
                 onSave={save}
                 onCancel={() => setEditing(null)}
                 onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
               />
-            ) : (
-              <View style={styles.stack}>
-                {!allowed && tab === 'Today' && (
-                  <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>
-                )}
-                {tab === 'Today' && <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} />}
-                {tab === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
-                {tab === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
-              </View>
-            )}
-          </ScrollView>
+            </Page>
+          )}
+          {data && TABS.filter((t) => visited.includes(t.key)).map(({ key }) => (
+            <Page key={key} hidden={!!editing || tab !== key}>
+              {key === 'Today' && (
+                <>
+                  {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
+                  <TodayScreen medicines={data.medicines} log={data.log} now={now} onToggle={toggle} />
+                </>
+              )}
+              {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
+              {key === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
+            </Page>
+          ))}
           {!editing && (
             <BottomNavigation.Bar
               navigationState={{ index: TABS.findIndex((t) => t.key === tab), routes: [...TABS] }}

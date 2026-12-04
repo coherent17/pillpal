@@ -36,7 +36,7 @@ export function DrugDetail({ drug, onClose, onAdd }: {
           <Appbar.Content title="藥品資料" />
         </Appbar.Header>
         <ScrollView contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}>
-          <DrugPhoto drug={drug} large />
+          <DrugPhoto key={drug.id} drug={drug} large />
           <View style={{ gap: 6 }}>
             <Text variant="headlineSmall">{drug.zh}</Text>
             <Text variant="bodyLarge">{drug.en}</Text>

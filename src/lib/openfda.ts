@@ -41,7 +41,20 @@ export function toDrugInfo(raw: any): DrugInfo {
   };
 }
 
-async function getResults(url: string): Promise<any[]> {
+const answers = new Map<string, Promise<any[]>>();
+
+/** Repeating a search is instant while the app stays open. */
+function getResults(url: string): Promise<any[]> {
+  let answer = answers.get(url);
+  if (!answer) {
+    answer = request(url);
+    answers.set(url, answer);
+    answer.catch(() => answers.delete(url));
+  }
+  return answer;
+}
+
+async function request(url: string): Promise<any[]> {
   const response = await fetch(url);
   if (response.status === 404) return []; // openFDA's way of saying "no matches"
   if (response.status === 429) throw new Error('查詢次數過多，請一分鐘後再試。');

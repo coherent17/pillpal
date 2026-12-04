@@ -4,10 +4,19 @@ import { View } from 'react-native';
 import { Text, TextInput, useTheme } from 'react-native-paper';
 
 import { keepPhoto } from '../lib/photos';
-import { parseTime } from '../lib/schedule';
+import { parseTime, splitTimes, toggleTime } from '../lib/schedule';
 import { PILL_COLORS, PILL_SHAPES, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
 import { BigButton, ChoiceChip, PillAvatar, styles } from './ui';
+
+const DOSES = ['半顆', '1 顆', '2 顆', '1 包'];
+
+const QUICK_TIMES = [
+  { label: '早上', time: '08:00' },
+  { label: '中午', time: '12:00' },
+  { label: '晚上', time: '18:00' },
+  { label: '睡前', time: '21:00' },
+];
 
 export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   initial: Medicine;
@@ -40,7 +49,7 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   }
 
   function save() {
-    const entries = timesText.split(/[,，、\s]+/).filter(Boolean);
+    const entries = splitTimes(timesText);
     const times = entries.map(parseTime);
     if (!medicine.name.trim()) return setError('請輸入藥品名稱。');
     if (entries.length === 0 || times.includes(null)) return setError('請以 24 小時制輸入時間，例如 08:00, 20:00。');
@@ -50,7 +59,23 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   return (
     <View style={styles.stack}>
       <TextInput mode="outlined" label="藥品名稱" value={medicine.name} onChangeText={(name) => set({ name })} />
+      <View style={styles.row}>
+        {DOSES.map((dose) => (
+          <ChoiceChip key={dose} label={dose} selected={medicine.dose === dose} onPress={() => set({ dose })} />
+        ))}
+      </View>
       <TextInput mode="outlined" label="劑量（例如：1 顆）" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
+      <Text variant="titleMedium">什麼時候吃？（可複選）</Text>
+      <View style={styles.row}>
+        {QUICK_TIMES.map(({ label, time }) => (
+          <ChoiceChip
+            key={time}
+            label={`${label} ${time}`}
+            selected={splitTimes(timesText).map(parseTime).includes(time)}
+            onPress={() => setTimesText((text) => toggleTime(text, time))}
+          />
+        ))}
+      </View>
       <TextInput mode="outlined" label="每天服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
       <Text variant="titleMedium">顏色</Text>
       <View style={styles.row}>

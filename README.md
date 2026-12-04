@@ -53,7 +53,7 @@ npx eas-cli@latest submit --platform ios
 
 ## Drug data
 
-`public/data/tw-drugs.json` is a snapshot of Taiwan FDA open data (藥品許可證 and 藥品外觀, used under the [Open Government Data License](https://data.gov.tw/license)). The apps download it from the published web page. Refresh it with:
+`public/data/tw-drugs.json` is a snapshot of Taiwan FDA open data (藥品許可證 and 藥品外觀, used under the [Open Government Data License](https://data.gov.tw/license)). The apps download it from the published web page and keep a copy on the device, refreshed weekly. Refresh it with:
 
 ```sh
 python3 scripts/build_tw_data.py

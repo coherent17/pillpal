@@ -1,6 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Image, StyleSheet, View } from 'react-native';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
 
 import { categoryLabel, imageUrl, type TwDrug } from '../lib/twdrugs';
 import { styles } from './ui';
@@ -8,15 +10,30 @@ import { styles } from './ui';
 export function DrugPhoto({ drug, large }: { drug: TwDrug; large?: boolean }) {
   const uri = imageUrl(drug);
   const size = large ? local.large : local.small;
-  if (!uri) {
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  if (!uri || state === 'failed') {
     return (
       <View style={[size, local.frame, styles.center]}>
         <MaterialCommunityIcons name="image-off-outline" size={32} color="#777" />
-        <Text variant="labelSmall">無照片</Text>
+        <Text variant="labelSmall">{uri ? '照片載入失敗' : '無照片'}</Text>
       </View>
     );
   }
-  return <Image accessibilityLabel={`${drug.zh}外觀照片`} source={{ uri }} resizeMode="contain" style={[size, local.frame]} />;
+  return (
+    <View style={[size, local.frame, styles.center]}>
+      {state === 'loading' && <ActivityIndicator style={StyleSheet.absoluteFill} />}
+      <Image
+        accessibilityLabel={`${drug.zh}外觀照片`}
+        source={{ uri }}
+        contentFit="contain"
+        cachePolicy="disk"
+        recyclingKey={drug.id}
+        onLoad={() => setState('ready')}
+        onError={() => setState('failed')}
+        style={{ width: '100%', height: '100%' }}
+      />
+    </View>
+  );
 }
 
 export function Badge({ drug }: { drug: TwDrug }) {
@@ -54,6 +71,6 @@ export function DrugCard({ drug, onPress }: { drug: TwDrug; onPress: () => void 
 const local = StyleSheet.create({
   small: { width: 84, height: 84 },
   large: { width: '100%', height: 220 },
-  frame: { borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ccc' },
+  frame: { overflow: 'hidden', borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ccc' },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
 });

@@ -7,6 +7,7 @@ import { Card, Text, useTheme } from 'react-native-paper';
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
 import { Ring } from '../components/Ring';
+import { SKY_COLORS, SkyArt, skyAt } from '../components/SkyArt';
 import { BigButton, PillSummary, styles } from '../components/ui';
 import { dosesForDay, formatDay, greeting, nextStep, periodOf, weekHistory, type Dose, type Period } from '../lib/schedule';
 import { daysLeft, runningLow } from '../lib/doses';
@@ -111,6 +112,7 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
   const doses = dosesForDay(medicines, log, now);
   const taken = doses.filter((d) => d.status === 'taken').length;
   const low = runningLow(medicines);
+  const sky = skyAt(now);
 
   async function tellFamily() {
     try {
@@ -129,11 +131,12 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
     <View style={styles.stack}>
       <FadeIn>
         <LinearGradient
-          colors={[colors.primary, '#00807a']}
+          colors={SKY_COLORS[sky]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 24, padding: 20, gap: 14 }}
+          style={{ borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}
         >
+          <SkyArt sky={sky} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text variant="headlineMedium" style={{ color: '#fff', fontWeight: '700' }}>

@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, ScrollView, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -146,6 +147,10 @@ export default function App() {
       >
         <SafeAreaView edges={editing ? ['left', 'right', 'bottom'] : ['left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.background }}>
           <StatusBar style="light" />
+          {!settings.highContrast && (
+            // A soft wash of color behind every page.
+            <LinearGradient pointerEvents="none" colors={['#dcf2ef', '#f4fbfa', '#fdf5e6']} style={StyleSheet.absoluteFill} />
+          )}
           <Appbar.Header elevated style={{ backgroundColor: theme.colors.primary }}>
             <Appbar.Content title={title} color={theme.colors.onPrimary} />
             {data && !editing && (

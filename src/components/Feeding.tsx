@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
+import type { Outfit } from '../lib/badges';
 import { nativeDriver } from '../lib/useMotion';
 import type { Medicine } from '../lib/types';
 import { MascotFigure } from './Mascot';
@@ -14,7 +15,7 @@ export interface Meal {
 }
 
 /** The reward for taking a dose: the pill drops in, the mascot gulps it and cheers. Tap to skip. */
-export function Feeding({ meal, onDone }: { meal: Meal; onDone: () => void }) {
+export function Feeding({ meal, outfit, onDone }: { meal: Meal; outfit: Outfit; onDone: () => void }) {
   const drop = useRef(new Animated.Value(0)).current;
   const gulp = useRef(new Animated.Value(1)).current;
   const hearts = useRef(new Animated.Value(0)).current;
@@ -50,7 +51,7 @@ export function Feeding({ meal, onDone }: { meal: Meal; onDone: () => void }) {
           </Animated.View>
         )}
         <Animated.View style={{ transform: [{ scale: gulp }] }}>
-          <MascotFigure mood={eaten ? 'happy' : 'calm'} width={170} />
+          <MascotFigure mood={eaten ? 'happy' : 'calm'} width={170} outfit={outfit} />
         </Animated.View>
         {eaten && ['💚', '✨', '💛', '⭐', '💚'].map((heart, i) => (
           <Animated.Text

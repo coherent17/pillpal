@@ -28,9 +28,6 @@
           "photosPermission": "PillPal 需要讀取相片，以便加入藥品圖片。"
         }
       ]
-    ],
-    "experiments": {
-      "baseUrl": "/pillpal"
-    }
+    ]
   }
 }

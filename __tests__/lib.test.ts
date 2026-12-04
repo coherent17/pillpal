@@ -1,6 +1,8 @@
 import { parseBackup, serializeBackup } from '../src/lib/backup';
 import { cheer, moodFor } from '../src/lib/cheer';
 import { growth, streak } from '../src/lib/garden';
+import { badges } from '../src/lib/badges';
+import { addWater, countdown, parseDate } from '../src/lib/daily';
 import { daysLeft, flipDose } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
@@ -92,7 +94,7 @@ test('home page summary', () => {
 });
 
 test('backups round-trip and bad files are rejected', () => {
-  const empty = { measurements: [], profile: EMPTY_PROFILE };
+  const empty = { measurements: [], profile: EMPTY_PROFILE, water: {}, appointments: [] };
   const data = { ...empty, medicines: [{ ...med, photoUri: 'file:///other/phone.jpg', stock: 5 }], log: { k: 'v' } };
   const restored = parseBackup(serializeBackup(data));
   expect(restored).toEqual({ ...empty, medicines: [{ ...med, stock: 5 }], log: { k: 'v' } });
@@ -101,7 +103,7 @@ test('backups round-trip and bad files are rejected', () => {
   expect(() => parseBackup(serializeBackup({ ...empty, medicines: [{ ...med, times: ['99:00'] }], log: {} }))).toThrow('不完整');
 });
 
-const base = { log: {}, measurements: [], profile: EMPTY_PROFILE };
+const base = { log: {}, measurements: [], profile: EMPTY_PROFILE, water: {}, appointments: [] };
 
 test('taking a dose uses up pills and undo gives them back', () => {
   const now = new Date(2026, 11, 4, 9, 0);
@@ -150,4 +152,15 @@ test('long text is split for translation without cutting words', () => {
   const chunks = chunkText('alpha beta gamma delta epsilon', 12);
   expect(chunks.every((c) => c.length <= 12)).toBe(true);
   expect(chunks.join(' ')).toBe('alpha beta gamma delta epsilon');
+});
+
+test('water, visit dates and badges', () => {
+  const now = new Date(2026, 11, 4, 9, 0);
+  expect(addWater({}, now, -1)).toEqual({ '2026-12-04': 0 });
+  expect(parseDate('12/20', now)).toBe('2026-12-20');
+  expect(parseDate('1/5', now)).toBe('2027-01-05');
+  expect(parseDate('2/30', now)).toBeNull();
+  expect(countdown('2026-12-05', now)).toBe('明天');
+  const data = { ...base, medicines: [], water: { '2026-12-04': 8 } };
+  expect(badges(data, now).filter((b) => b.earned).map((b) => b.id)).toEqual(['water']);
 });

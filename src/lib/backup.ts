@@ -58,5 +58,9 @@ export function parseBackup(text: string): Data {
     log: Object.fromEntries(log),
     measurements: Array.isArray(raw.measurements) ? raw.measurements.filter(isMeasurement) : [],
     profile: toProfile(raw.profile),
+    water: Object.fromEntries(Object.entries(raw.water ?? {}).filter((entry): entry is [string, number] => isCount(entry[1]))),
+    appointments: Array.isArray(raw.appointments)
+      ? raw.appointments.filter((a: any) => isText(a?.id) && isText(a.title) && isText(a.date) && /^\d{4}-\d{2}-\d{2}$/.test(a.date))
+      : [],
   };
 }

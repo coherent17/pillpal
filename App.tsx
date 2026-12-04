@@ -14,6 +14,7 @@ import { BigButton, styles } from './src/components/ui';
 import { flipDose } from './src/lib/doses';
 import { streak } from './src/lib/garden';
 import { successFeedback } from './src/lib/haptics';
+import { addWater } from './src/lib/daily';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
 import { dosesForDay, pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
@@ -105,9 +106,10 @@ export default function App() {
   }, [tab]);
 
   const medicines = data?.medicines;
+  const appointments = data?.appointments;
   useEffect(() => {
-    if (medicines && allowed) syncReminders(medicines).catch(() => setError('無法設定提醒。'));
-  }, [medicines, allowed]);
+    if (medicines && appointments && allowed) syncReminders(medicines, appointments).catch(() => setError('無法設定提醒。'));
+  }, [medicines, appointments, allowed]);
 
   async function turnOnReminders() {
     try {
@@ -217,7 +219,7 @@ export default function App() {
               {key === 'Today' && (
                 <>
                   {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
-                  <TodayScreen data={data} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                  <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                 </>
               )}
               {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
@@ -228,6 +230,7 @@ export default function App() {
                   onAddRecord={(record) => { setData((d) => d && { ...d, measurements: [...d.measurements, record] }); setNotice({ text: '已儲存紀錄' }); }}
                   onRemoveRecord={(id) => setData((d) => d && { ...d, measurements: d.measurements.filter((m) => m.id !== id) })}
                   onProfile={(profile) => setData((d) => d && { ...d, profile })}
+                  onAppointments={(appointments) => setData((d) => d && { ...d, appointments })}
                   onNotice={(text) => setNotice({ text })}
                 />
               )}
@@ -236,7 +239,7 @@ export default function App() {
           {data && showSettings && (
             <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
           )}
-          {meal && <Feeding meal={meal} onDone={() => setMeal(null)} />}
+          {meal && <Feeding meal={meal} outfit={settings.outfit} onDone={() => setMeal(null)} />}
           <Confetti burst={burst} />
           <Snackbar
             visible={!!notice}

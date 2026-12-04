@@ -53,8 +53,9 @@ jobs:
           xcodebuild -workspace ios/PillPal.xcworkspace -scheme PillPal -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > xcodebuild.log 2>&1 || {
-              grep -E 'error:' xcodebuild.log | head -8 | sed 's/^/::error::/'
-              tail -40 xcodebuild.log
+              # Surface the likely causes as annotations; "|| true" keeps going when nothing matches.
+              grep -iE 'error|fatal|BUILD FAILED|failed with' xcodebuild.log | grep -v 'Werror' | cut -c1-400 | tail -8 | sed 's/^/::error::/' || true
+              tail -15 xcodebuild.log | cut -c1-300 | sed 's/^/::warning::/'
               exit 1
             }
           mkdir Payload

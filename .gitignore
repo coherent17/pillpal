@@ -10,3 +10,6 @@ ios/
 *.p12
 *.key
 *.mobileprovision
+
+# Local assistant notes
+CLAUDE.md

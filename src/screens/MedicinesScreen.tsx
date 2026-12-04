@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, View as Band } from 'react-native';
 import { Card, Chip, Text } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
@@ -38,7 +38,9 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
       {shown.map((m, index) => (
         <FadeIn key={m.id} delay={Math.min(index, 5) * 60}>
           <Card onPress={() => onEdit(m)} accessibilityLabel={`編輯${m.name}`}>
-            <Card.Content style={styles.stack}>
+            {/* A band in the pill's own color makes each medicine easy to pick out. */}
+            <Band style={{ height: 12, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: m.color === 'White' ? '#b8c7c7' : PILL_COLORS[m.color] }} />
+            <Card.Content style={[styles.stack, { paddingTop: 12 }]}>
               <PillSummary medicine={m} title={m.name} />
               <View style={styles.row}>
                 {m.times.map((time) => <Chip key={time} icon="clock-outline">{time}</Chip>)}

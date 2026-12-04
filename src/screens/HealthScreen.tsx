@@ -1,11 +1,14 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Card, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { FadeIn } from '../components/FadeIn';
+import { PressableScale } from '../components/PressableScale';
 import { TrendChart } from '../components/TrendChart';
 import { BigButton, ChoiceChip, styles } from '../components/ui';
 import { describeMeasurement, KINDS, readMeasurement, type Measurement, type MeasurementKind, type Profile } from '../lib/health';
+import { tapFeedback } from '../lib/haptics';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
@@ -14,6 +17,12 @@ import { emergencyText } from '../lib/summary';
 const BLOOD_TYPES = ['A', 'B', 'O', 'AB', '不確定'];
 
 const NO_INPUT = { value: '', value2: '', pulse: '' };
+
+const LOOKS = {
+  bp: { icon: 'heart-pulse', tint: '#a8324a' },
+  sugar: { icon: 'water', tint: '#6a3fa0' },
+  weight: { icon: 'scale-bathroom', tint: '#07558a' },
+} as const;
 
 function Records({ records, onAdd, onRemove }: {
   records: Measurement[];
@@ -42,10 +51,27 @@ function Records({ records, onAdd, onRemove }: {
 
   return (
     <View style={styles.stack}>
-      <View style={styles.row}>
-        {(Object.keys(KINDS) as MeasurementKind[]).map((k) => (
-          <ChoiceChip key={k} label={KINDS[k].label} selected={kind === k} onPress={() => { setKind(k); setInput(NO_INPUT); setError(''); }} />
-        ))}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {(Object.keys(KINDS) as MeasurementKind[]).map((k) => {
+          const active = kind === k;
+          const { icon, tint } = LOOKS[k];
+          const latest = records.filter((r) => r.kind === k).sort((a, b) => b.at.localeCompare(a.at))[0];
+          return (
+            <PressableScale
+              key={k}
+              containerStyle={{ flex: 1 }}
+              accessibilityState={{ selected: active }}
+              onPress={() => { tapFeedback(); setKind(k); setInput(NO_INPUT); setError(''); }}
+              style={{ alignItems: 'center', gap: 4, padding: 12, borderRadius: 20, borderWidth: 2, borderColor: tint, backgroundColor: active ? tint : '#ffffff' }}
+            >
+              <MaterialCommunityIcons name={icon} size={34} color={active ? '#fff' : tint} />
+              <Text variant="titleMedium" style={{ color: active ? '#fff' : tint }}>{KINDS[k].label}</Text>
+              <Text variant="labelMedium" style={{ color: active ? '#fff' : '#333' }}>
+                {latest ? (k === 'bp' ? `${latest.value}/${latest.value2}` : `${latest.value}`) : '—'}
+              </Text>
+            </PressableScale>
+          );
+        })}
       </View>
       <Card>
         <Card.Content style={styles.stack}>

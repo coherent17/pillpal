@@ -1,16 +1,20 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { Card, Text, useTheme } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
+import { Mascot } from '../components/Mascot';
+import { PressableScale } from '../components/PressableScale';
 import { Ring } from '../components/Ring';
 import { SKY_COLORS, SkyArt, skyAt } from '../components/SkyArt';
 import { BigButton, PillSummary, styles } from '../components/ui';
 import { dosesForDay, formatDay, greeting, nextStep, periodOf, weekHistory, type Dose, type Period } from '../lib/schedule';
+import { moodFor } from '../lib/cheer';
 import { daysLeft, runningLow } from '../lib/doses';
+import { useGlide, useLoop } from '../lib/useMotion';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
@@ -26,6 +30,18 @@ const PERIOD_ICONS = {
   晚上: 'weather-sunset-down',
   睡前: 'bed',
 } as const satisfies Record<Period, string>;
+
+/** Draws the eye to a missed dose by breathing slowly. */
+function Overdue({ color }: { color: string }) {
+  const pulse = useLoop(800);
+  return (
+    <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
+      <Text variant="titleMedium" style={{ color: '#fff', backgroundColor: color, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, overflow: 'hidden' }}>
+        尚未服用
+      </Text>
+    </Animated.View>
+  );
+}
 
 function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => void }) {
   const { colors } = useTheme();
@@ -53,7 +69,7 @@ function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => v
       <Card.Content style={styles.stack}>
         <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
           <Text variant="headlineMedium">{time}</Text>
-          {due && <Text variant="titleMedium" style={{ color: colors.error }}>尚未服用</Text>}
+          {due && <Overdue color={colors.error} />}
         </View>
         <PillSummary medicine={medicine} title={medicine.name} />
         <BigButton icon="check" onPress={() => onToggle(key)}>我吃了</BigButton>
@@ -62,36 +78,35 @@ function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => v
   );
 }
 
+function Bar({ share, active }: { share: number; active: boolean }) {
+  const { colors } = useTheme();
+  const height = useGlide(8 + share * 72);
+  return <View style={{ width: 22, height, borderRadius: 11, backgroundColor: active ? colors.primary : '#9fd8d4' }} />;
+}
+
 function Week({ log, now }: { log: DoseLog; now: Date }) {
   const { colors } = useTheme();
   const days = weekHistory(log, now);
   const [picked, setPicked] = useState<string>();
   const day = days.find((d) => d.key === picked) ?? days[days.length - 1];
+  const most = Math.max(1, ...days.map((d) => d.taken));
 
   return (
     <Card>
       <Card.Content style={styles.stack}>
         <Text variant="titleLarge">最近 7 天</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           {days.map((d) => (
-            <Pressable
+            <PressableScale
               key={d.key}
-              accessibilityRole="button"
               accessibilityLabel={`${formatDay(d.date)}，吃了 ${d.taken} 次`}
               onPress={() => setPicked(d.key)}
-              style={({ pressed }) => [{ alignItems: 'center', gap: 4 }, pressed && { opacity: 0.6 }]}
+              style={{ alignItems: 'center', gap: 6, minWidth: 40 }}
             >
+              <Text variant="titleMedium">{d.taken}</Text>
+              <Bar share={d.taken / most} active={d.key === day.key} />
               <Text variant="labelMedium">{d.date.getDate()}</Text>
-              <View
-                style={[
-                  styles.center,
-                  { width: 38, height: 38, borderRadius: 19, borderWidth: d.key === day.key ? 3 : 1, borderColor: colors.primary },
-                  d.taken > 0 && { backgroundColor: colors.primaryContainer },
-                ]}
-              >
-                <Text variant="titleMedium">{d.taken}</Text>
-              </View>
-            </Pressable>
+            </PressableScale>
           ))}
         </View>
         <Text variant="bodyLarge">{formatDay(day.date)}：吃了 {day.taken} 次藥</Text>
@@ -146,6 +161,7 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
             </View>
             <Ring done={taken} total={doses.length} />
           </View>
+          <Mascot mood={moodFor(doses, now)} />
           <Text variant="titleLarge" style={{ color: '#fff' }}>{nextStep(doses, now)}</Text>
           <View style={styles.row}>
             <BigButton mode="contained" buttonColor="#ffffff" textColor="#004d4f" icon="volume-high" onPress={() => speak(spokenToday(data, now))}>唸給我聽</BigButton>
@@ -174,10 +190,24 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
                   <Text variant="titleLarge">{period}</Text>
                 </View>
               )}
-              {/* The key restarts the animation when a dose changes between taken and not taken. */}
-              <FadeIn key={dose.status === 'taken' ? 'taken' : 'open'}>
-                <DoseCard dose={dose} onToggle={onToggle} />
-              </FadeIn>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {/* A timeline down the side shows how far through the day you are. */}
+                <View style={{ width: 20, alignItems: 'center' }}>
+                  <View style={{ width: 3, height: 22, backgroundColor: '#9fd8d4' }} />
+                  <MaterialCommunityIcons
+                    name={dose.status === 'taken' ? 'check-circle' : dose.status === 'due' ? 'alert-circle' : 'circle-outline'}
+                    size={20}
+                    color={dose.status === 'taken' ? SUCCESS : dose.status === 'due' ? colors.error : colors.primary}
+                  />
+                  <View style={{ width: 3, flex: 1, backgroundColor: '#9fd8d4' }} />
+                </View>
+                {/* The key restarts the animation when a dose changes between taken and not taken. */}
+                <View style={{ flex: 1 }}>
+                  <FadeIn key={dose.status === 'taken' ? 'taken' : 'open'}>
+                    <DoseCard dose={dose} onToggle={onToggle} />
+                  </FadeIn>
+                </View>
+              </View>
             </View>
           </FadeIn>
         );

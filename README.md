@@ -10,6 +10,7 @@ A medicine reminder for older adults, for Android, iOS and the web, built with E
 - Pill list with color, shape and photo, filterable by color
 - Drug search by Chinese or English name, symptom, or pill appearance (color, shape, imprint) with photos, from [Taiwan FDA open data](https://data.fda.gov.tw/)
 - Side effect information from [openFDA](https://open.fda.gov/apis/) (English)
+- Adjustable text size, high contrast, and backup and restore
 - Data stays on the device. Only search terms are sent to openFDA.
 
 ## Reminder support
@@ -58,6 +59,8 @@ npx eas-cli@latest submit --platform ios
 ```sh
 python3 scripts/build_tw_data.py
 ```
+
+Pill photos can be several megabytes, so deployment makes small previews (`scripts/build_thumbnails.py`). Each run works for up to 25 minutes and caches the results; a scheduled run every few days continues the job. Run the CI workflow manually to finish sooner.
 
 ## Disclaimer
 

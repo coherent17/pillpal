@@ -6,15 +6,17 @@ import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-n
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { MedicineForm } from './src/components/MedicineForm';
+import { SettingsSheet } from './src/components/SettingsSheet';
 import { BigButton, styles } from './src/components/ui';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
 import { pruneLog } from './src/lib/schedule';
-import { loadData, saveData, type Data } from './src/lib/storage';
+import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
+import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
 import { MedicinesScreen } from './src/screens/MedicinesScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
-import { theme } from './src/theme';
+import { makeTheme } from './src/theme';
 
 const TABS = [
   { key: 'Today', title: '今天', focusedIcon: 'calendar-check' },
@@ -49,6 +51,9 @@ export default function App() {
   const [allowed, setAllowed] = useState(false);
   const [now, setNow] = useState(new Date());
   const [error, setError] = useState('');
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [showSettings, setShowSettings] = useState(false);
+  const theme = makeTheme(settings);
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
@@ -56,6 +61,7 @@ export default function App() {
     loadData()
       .then((d) => setData({ ...d, log: pruneLog(d.log, new Date()) }))
       .catch(() => setError('無法讀取藥品資料，請重新開啟 App。'));
+    loadSettings().then(setSettings).catch(() => {});
     // Permission persists between launches, so keep alarms in sync without asking again.
     remindersEnabled().then(setAllowed).catch(() => {});
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -84,6 +90,17 @@ export default function App() {
     } catch {
       setError('此裝置不支援提醒功能。');
     }
+  }
+
+  function changeSettings(next: Settings) {
+    setSettings(next);
+    saveSettings(next).catch(() => setError('無法儲存設定。'));
+  }
+
+  function restore(backup: Data) {
+    setData({ ...backup, log: pruneLog(backup.log, new Date()) });
+    setShowSettings(false);
+    setNotice({ text: `已還原 ${backup.medicines.length} 種藥` });
   }
 
   function save(medicine: Medicine) {
@@ -134,6 +151,9 @@ export default function App() {
           <StatusBar style="light" />
           <Appbar.Header elevated style={{ backgroundColor: theme.colors.primary }}>
             <Appbar.Content title={title} color={theme.colors.onPrimary} />
+            {data && !editing && (
+              <Appbar.Action icon="cog" accessibilityLabel="設定" color={theme.colors.onPrimary} onPress={() => setShowSettings(true)} />
+            )}
           </Appbar.Header>
           {(!data || !!error) && (
             <View style={{ padding: 16 }}>
@@ -163,6 +183,9 @@ export default function App() {
               {key === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
             </Page>
           ))}
+          {data && showSettings && (
+            <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
+          )}
           <Snackbar
             visible={!!notice}
             onDismiss={() => setNotice(null)}

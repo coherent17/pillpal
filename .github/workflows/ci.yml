@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, 'feature/**']
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Continues the photo previews and keeps their cache from expiring.
+    - cron: '0 19 */5 * *'
 
 permissions:
   contents: read
@@ -20,6 +24,22 @@ jobs:
       - run: npx expo install --check
       - run: npm run typecheck
       - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/cache/restore@v4
+        with:
+          path: public/thumbs
+          key: thumbs-v1-${{ github.run_id }}
+          restore-keys: thumbs-v1-
+      # A failure here must not block deployment: the app falls back to the original photos.
+      - run: pip install pillow && python3 scripts/build_thumbnails.py --minutes ${{ github.ref == 'refs/heads/main' && '25' || '1' }}
+        continue-on-error: true
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: public/thumbs
+          key: thumbs-v1-${{ github.run_id }}
       - run: npm run build:web
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3

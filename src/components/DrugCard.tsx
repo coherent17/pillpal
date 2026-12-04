@@ -4,32 +4,35 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
 
-import { categoryLabel, imageUrl, type TwDrug } from '../lib/twdrugs';
+import { categoryLabel, imageUrl, thumbnailUrl, type TwDrug } from '../lib/twdrugs';
 import { styles } from './ui';
 
 export function DrugPhoto({ drug, large }: { drug: TwDrug; large?: boolean }) {
-  const uri = imageUrl(drug);
+  // Lists try the small preview first; the original is the fallback.
+  const sources = (large ? [imageUrl(drug)] : [thumbnailUrl(drug), imageUrl(drug)]).filter((s): s is string => !!s);
+  const [attempt, setAttempt] = useState(0);
+  const [ready, setReady] = useState(false);
+  const uri = sources[attempt];
   const size = large ? local.large : local.small;
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  if (!uri || state === 'failed') {
+  if (!uri) {
     return (
       <View style={[size, local.frame, styles.center]}>
         <MaterialCommunityIcons name="image-off-outline" size={32} color="#777" />
-        <Text variant="labelSmall">{uri ? '照片載入失敗' : '無照片'}</Text>
+        <Text variant="labelSmall">{sources.length ? '照片載入失敗' : '無照片'}</Text>
       </View>
     );
   }
   return (
     <View style={[size, local.frame, styles.center]}>
-      {state === 'loading' && <ActivityIndicator style={StyleSheet.absoluteFill} />}
+      {!ready && <ActivityIndicator style={StyleSheet.absoluteFill} />}
       <Image
         accessibilityLabel={`${drug.zh}外觀照片`}
         source={{ uri }}
         contentFit="contain"
         cachePolicy="disk"
         recyclingKey={drug.id}
-        onLoad={() => setState('ready')}
-        onError={() => setState('failed')}
+        onLoad={() => setReady(true)}
+        onError={() => setAttempt(attempt + 1)}
         style={{ width: '100%', height: '100%' }}
       />
     </View>

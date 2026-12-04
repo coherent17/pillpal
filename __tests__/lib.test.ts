@@ -1,3 +1,4 @@
+import { parseBackup, serializeBackup } from '../src/lib/backup';
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { doseKey, dosesForDay, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
@@ -83,4 +84,13 @@ test('home page summary', () => {
   expect(periodOf('08:00')).toBe('早上');
   expect(periodOf('21:00')).toBe('睡前');
   expect(weekHistory(log, now).map((d) => d.taken)).toEqual([0, 0, 0, 0, 1, 0, 1]);
+});
+
+test('backups round-trip and bad files are rejected', () => {
+  const data = { medicines: [{ ...med, photoUri: 'file:///other/phone.jpg' }], log: { k: 'v' } };
+  const restored = parseBackup(serializeBackup(data));
+  expect(restored).toEqual({ medicines: [med], log: { k: 'v' } });
+  expect(() => parseBackup('hello')).toThrow('這不是');
+  expect(() => parseBackup('{"medicines":[]}')).toThrow('這不是');
+  expect(() => parseBackup(serializeBackup({ medicines: [{ ...med, times: ['99:00'] }], log: {} }))).toThrow('不完整');
 });

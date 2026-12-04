@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { Button, Chip, Text } from 'react-native-paper';
+import { Button, Chip, Text, useTheme } from 'react-native-paper';
 
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
@@ -12,7 +12,8 @@ export const isLight = (color: PillColor) => LIGHT.includes(color);
 
 /** A Material button sized for easy tapping. */
 export function BigButton(props: ComponentProps<typeof Button>) {
-  return <Button mode="contained" {...props} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} />;
+  const { fontSize, lineHeight } = useTheme().fonts.bodyLarge; // follows the text size setting
+  return <Button mode="contained" {...props} contentStyle={styles.buttonContent} labelStyle={{ fontSize, lineHeight }} />;
 }
 
 export function ChoiceChip({ label, selected, swatch, onPress }: {
@@ -68,5 +69,4 @@ export const styles = StyleSheet.create({
   swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#555' },
   chip: { minHeight: 44, justifyContent: 'center' },
   buttonContent: { minHeight: 56 },
-  buttonLabel: { fontSize: 19, lineHeight: 24 },
 });

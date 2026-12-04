@@ -2,7 +2,7 @@
   "expo": {
     "name": "PillPal",
     "slug": "pillpal",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.coherent17.pillpal",
+      "versionCode": 2,
       "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#00696b" }
     },
     "web": {

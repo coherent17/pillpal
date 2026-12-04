@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "PillPal",
+    "slug": "pillpal",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.coherent17.pillpal",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.coherent17.pillpal"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "PillPal uses the camera to photograph your pills.",
+          "photosPermission": "PillPal uses your photos so you can attach a picture of a pill."
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/pillpal"
+    }
+  }
+}

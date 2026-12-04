@@ -8,6 +8,8 @@ import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
 
 const LIGHT: PillColor[] = ['White', 'Yellow', 'Orange', 'Pink', 'Gray', 'Other'];
 
+export const isLight = (color: PillColor) => LIGHT.includes(color);
+
 /** A Material button sized for easy tapping. */
 export function BigButton(props: ComponentProps<typeof Button>) {
   return <Button mode="contained" {...props} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} />;
@@ -39,7 +41,7 @@ export function PillAvatar({ medicine }: { medicine: Medicine }) {
   }
   return (
     <View style={[styles.avatar, styles.center, { backgroundColor: PILL_COLORS[medicine.color] }]}>
-      <MaterialCommunityIcons name="pill" size={36} color={LIGHT.includes(medicine.color) ? '#222' : '#fff'} />
+      <MaterialCommunityIcons name="pill" size={36} color={isLight(medicine.color) ? '#222' : '#fff'} />
     </View>
   );
 }

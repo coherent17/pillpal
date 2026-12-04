@@ -61,3 +61,56 @@ export function toggleTime(text: string, time: string): string {
   const next = entries.includes(time) ? entries.filter((entry) => entry !== time) : [...entries, time].sort();
   return next.join(', ');
 }
+
+export function greeting(now: Date): string {
+  const hour = now.getHours();
+  if (hour < 5) return '夜深了';
+  if (hour < 11) return '早安';
+  if (hour < 14) return '午安';
+  if (hour < 18) return '下午好';
+  return '晚安';
+}
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+export const formatDay = (date: Date) => `${date.getMonth() + 1}月${date.getDate()}日 星期${WEEKDAYS[date.getDay()]}`;
+
+export type Period = '凌晨' | '早上' | '中午' | '下午' | '晚上' | '睡前';
+
+export function periodOf(time: string): Period {
+  const hour = Math.floor(minutesOfDay(time) / 60);
+  if (hour < 5) return '凌晨';
+  if (hour < 11) return '早上';
+  if (hour < 14) return '中午';
+  if (hour < 17) return '下午';
+  if (hour < 21) return '晚上';
+  return '睡前';
+}
+
+/** One sentence telling the user what to do next. */
+export function nextStep(doses: Dose[], now: Date): string {
+  if (doses.length === 0) return '';
+  const missed = doses.filter((d) => d.status === 'due').length;
+  if (missed > 0) return `有 ${missed} 次的藥還沒吃`;
+  const next = doses.find((d) => d.status === 'upcoming');
+  if (!next) return '今天的藥都吃完了 🎉';
+  const wait = minutesOfDay(next.time) - (now.getHours() * 60 + now.getMinutes());
+  const hours = Math.floor(wait / 60);
+  const left = [hours && `${hours} 小時`, wait % 60 && `${wait % 60} 分鐘`].filter(Boolean).join(' ');
+  return `下一次 ${next.time}，還有 ${left}`;
+}
+
+export interface DayRecord {
+  key: string;
+  date: Date;
+  taken: number;
+}
+
+/** How many doses were marked as taken on each of the last seven days, oldest first. */
+export function weekHistory(log: DoseLog, now: Date): DayRecord[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
+    const key = dateKey(date);
+    return { key, date, taken: Object.keys(log).filter((entry) => entry.startsWith(`${key}|`)).length };
+  });
+}

@@ -6,6 +6,10 @@ import type { Medicine } from './types';
 let timer: ReturnType<typeof setInterval> | undefined;
 const fired = new Set<string>();
 
+export async function remindersEnabled(): Promise<boolean> {
+  return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+}
+
 export async function enableReminders(): Promise<boolean> {
   if (typeof Notification === 'undefined') return false;
   return (await Notification.requestPermission()) === 'granted';

@@ -1,13 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppState, ScrollView, Text, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { Appbar, BottomNavigation, PaperProvider, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { MedicineForm } from './src/components/MedicineForm';
 import { BigButton, styles } from './src/components/ui';
-import { enableReminders, syncReminders } from './src/lib/reminders';
+import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
 import { pruneLog } from './src/lib/schedule';
 import { loadData, saveData, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
@@ -40,6 +40,8 @@ export default function App() {
     loadData()
       .then((d) => setData({ ...d, log: pruneLog(d.log, new Date()) }))
       .catch(() => setError('Could not load your medicines. Please restart the app.'));
+    // Permission persists between launches, so keep alarms in sync without asking again.
+    remindersEnabled().then(setAllowed).catch(() => {});
     const timer = setInterval(() => setNow(new Date()), 30_000);
     const listener = AppState.addEventListener('change', (state) => state === 'active' && setNow(new Date()));
     return () => { clearInterval(timer); listener.remove(); };
@@ -98,7 +100,7 @@ export default function App() {
         theme={theme}
         settings={{ icon: ({ name, color, size }) => <MaterialCommunityIcons name={name as any} color={color} size={size} /> }}
       >
-        <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <SafeAreaView edges={editing ? ['left', 'right', 'bottom'] : ['left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.background }}>
           <StatusBar style="dark" />
           <Appbar.Header elevated>
             <Appbar.Content title={title} />

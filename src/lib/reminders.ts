@@ -15,6 +15,10 @@ Notifications.setNotificationHandler({
   }),
 });
 
+export async function remindersEnabled(): Promise<boolean> {
+  return (await Notifications.getPermissionsAsync()).granted;
+}
+
 export async function enableReminders(): Promise<boolean> {
   // Android 13+ only shows the permission prompt after a channel exists.
   if (Platform.OS === 'android') {

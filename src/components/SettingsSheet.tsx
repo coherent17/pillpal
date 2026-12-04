@@ -54,6 +54,10 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
                 <Text variant="titleMedium">高對比顯示</Text>
                 <Switch accessibilityLabel="高對比顯示" value={settings.highContrast} onValueChange={(highContrast) => onChange({ ...settings, highContrast })} />
               </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="titleMedium">吃藥後的動畫</Text>
+                <Switch accessibilityLabel="吃藥後的動畫" value={settings.celebrate} onValueChange={(celebrate) => onChange({ ...settings, celebrate })} />
+              </View>
             </Card.Content>
           </Card>
           <Card>

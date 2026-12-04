@@ -1,5 +1,7 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import { Animated, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
+
+import { useLoop } from '../lib/useMotion';
 
 export type Sky = 'morning' | 'day' | 'evening' | 'night';
 
@@ -21,37 +23,64 @@ export const SKY_COLORS: Record<Sky, [string, string]> = {
 
 const STARS = [[24, 18], [70, 40], [118, 14], [166, 34], [214, 12], [334, 52], [262, 22]];
 
-const cloud = (x: number, y: number, scale: number) => (
-  <G transform={`translate(${x} ${y}) scale(${scale})`} fill="#ffffff" opacity={0.35}>
-    <Ellipse cx={0} cy={8} rx={30} ry={10} />
-    <Circle cx={-8} cy={3} r={11} />
-    <Circle cx={9} cy={0} r={14} />
-  </G>
-);
+function Cloud({ left, top, size, travel, duration }: { left: `${number}%`; top: number; size: number; travel: number; duration: number }) {
+  const drift = useLoop(duration);
+  return (
+    <Animated.View style={{ position: 'absolute', left, top, transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [-travel, travel] }) }] }}>
+      <Svg width={64 * size} height={34 * size} viewBox="-32 -16 64 34">
+        <G fill="#ffffff" opacity={0.4}>
+          <Ellipse cx={0} cy={8} rx={30} ry={9} />
+          <Circle cx={-8} cy={3} r={11} />
+          <Circle cx={9} cy={0} r={14} />
+        </G>
+      </Svg>
+    </Animated.View>
+  );
+}
 
-/** A small painted landscape with a sun or moon that follows the time of day. */
+function Stars({ odd }: { odd: boolean }) {
+  const twinkle = useLoop(odd ? 900 : 1400);
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity: twinkle.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] }) }]}>
+      <Svg width="100%" height="100%" viewBox="0 0 360 100" preserveAspectRatio="xMidYMax slice">
+        {STARS.filter((_, i) => (i % 2 === 1) === odd).map(([x, y]) => <Circle key={x} cx={x} cy={y} r={2} fill="#ffffff" />)}
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** A small living landscape: drifting clouds by day, twinkling stars by night. */
 export function SkyArt({ sky }: { sky: Sky }) {
   const night = sky === 'night';
   const sunY = sky === 'day' ? 28 : sky === 'morning' ? 46 : 62;
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={local.frame}>
+      {night && <><Stars odd={false} /><Stars odd /></>}
       <Svg width="100%" height="100%" viewBox="0 0 360 100" preserveAspectRatio="xMidYMax slice">
+        <Defs>
+          {/* Hills fade out at the bottom so they melt into the card. */}
+          <LinearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.4" stopColor="#ffffff" stopOpacity={0.24} />
+            <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
         {night ? (
-          <>
-            {STARS.map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.8} fill="#ffffff" opacity={0.85} />)}
-            <Path d="M296 14 a24 24 0 1 0 22 36 a19 19 0 1 1 -22 -36 z" fill="#ffe9a8" />
-          </>
+          <Path d="M296 14 a24 24 0 1 0 22 36 a19 19 0 1 1 -22 -36 z" fill="#ffe9a8" />
         ) : (
           <>
             <Circle cx={296} cy={sunY} r={34} fill="#ffd36b" opacity={0.25} />
             <Circle cx={296} cy={sunY} r={22} fill={sky === 'evening' ? '#ffab6b' : '#ffd35c'} />
-            {cloud(86, 22, 1)}
-            {cloud(206, 38, 0.7)}
           </>
         )}
-        <Path d="M0 74 C60 40 130 52 190 72 C250 92 300 52 360 62 L360 100 L0 100 Z" fill="#ffffff" opacity={0.14} />
-        <Path d="M0 90 C70 62 150 98 230 80 C290 66 330 78 360 86 L360 100 L0 100 Z" fill="#ffffff" opacity={0.2} />
+        <Path d="M0 60 C60 30 130 44 190 66 C250 88 300 42 360 52 L360 100 L0 100 Z" fill="url(#hill)" />
+        <Path d="M0 80 C70 52 150 90 230 70 C290 54 330 68 360 76 L360 100 L0 100 Z" fill="url(#hill)" />
       </Svg>
+      {!night && (
+        <>
+          <Cloud left="16%" top={10} size={1} travel={26} duration={7000} />
+          <Cloud left="52%" top={30} size={0.7} travel={34} duration={9500} />
+        </>
+      )}
     </View>
   );
 }

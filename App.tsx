@@ -1,19 +1,21 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Confetti } from './src/components/Confetti';
+import { Feeding, type Meal } from './src/components/Feeding';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
 import { BigButton, styles } from './src/components/ui';
 import { flipDose } from './src/lib/doses';
+import { streak } from './src/lib/garden';
 import { successFeedback } from './src/lib/haptics';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
-import { pruneLog } from './src/lib/schedule';
+import { dosesForDay, pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
 import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
@@ -21,6 +23,7 @@ import { HealthScreen } from './src/screens/HealthScreen';
 import { MedicinesScreen } from './src/screens/MedicinesScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
+import { nativeDriver, useReducedMotion } from './src/lib/useMotion';
 import { makeTheme } from './src/theme';
 
 const TABS = [
@@ -37,14 +40,29 @@ const blank = (prefill: Partial<Medicine> = {}): Medicine => ({
 });
 
 function Page({ hidden, children }: { hidden?: boolean; children: ReactNode }) {
+  const shown = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (hidden) return;
+    shown.setValue(0);
+    Animated.timing(shown, { toValue: 1, duration: 260, useNativeDriver: nativeDriver }).start();
+  }, [hidden, shown]);
+
   return (
-    <ScrollView
-      style={{ display: hidden ? 'none' : 'flex' }}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
+    <Animated.View
+      style={{
+        flex: 1,
+        display: hidden ? 'none' : 'flex',
+        opacity: shown,
+        transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }],
+      }}
     >
-      {children}
-    </ScrollView>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
+      >
+        {children}
+      </ScrollView>
+    </Animated.View>
   );
 }
 
@@ -61,6 +79,8 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const theme = makeTheme(settings);
   const [burst, setBurst] = useState(0);
+  const [meal, setMeal] = useState<Meal | null>(null);
+  const reducedMotion = useReducedMotion();
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
@@ -135,9 +155,14 @@ export default function App() {
   function toggle(key: string) {
     const wasTaken = !!data?.log[key];
     flip(key);
-    if (!wasTaken) {
+    if (!wasTaken && data) {
       successFeedback();
-      setBurst((n) => n + 1);
+      const time = new Date();
+      const after = flipDose(data, key, time);
+      const medicine = data.medicines.find((m) => m.id === key.split('|')[1]);
+      const allDone = dosesForDay(after.medicines, after.log, time).every((d) => d.status === 'taken');
+      if (allDone) setBurst((n) => n + 1);
+      if (medicine && settings.celebrate && !reducedMotion) setMeal({ medicine, allDone, days: streak(after.log, time) });
     }
     setNotice({ text: wasTaken ? '已改為尚未服用' : '已記錄，做得好！', undo: () => flip(key) });
   }
@@ -211,6 +236,7 @@ export default function App() {
           {data && showSettings && (
             <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
           )}
+          {meal && <Feeding meal={meal} onDone={() => setMeal(null)} />}
           <Confetti burst={burst} />
           <Snackbar
             visible={!!notice}

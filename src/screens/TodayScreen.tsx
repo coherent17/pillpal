@@ -6,6 +6,7 @@ import { Card, Text, useTheme } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
+import { Garden } from '../components/Garden';
 import { Mascot } from '../components/Mascot';
 import { PressableScale } from '../components/PressableScale';
 import { Ring } from '../components/Ring';
@@ -212,6 +213,7 @@ export function TodayScreen({ data, now, onToggle, onAdd, onNotice }: {
           </FadeIn>
         );
       })}
+      <Garden log={log} now={now} />
       <Week log={log} now={now} />
     </View>
   );

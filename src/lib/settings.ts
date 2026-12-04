@@ -5,6 +5,8 @@ export type TextSize = keyof typeof TEXT_SIZES;
 export interface Settings {
   textSize: TextSize;
   highContrast: boolean;
+  /** The animation shown after taking a dose. */
+  celebrate: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { textSize: 'normal', highContrast: false };
+export const DEFAULT_SETTINGS: Settings = { textSize: 'normal', highContrast: false, celebrate: true };

@@ -23,6 +23,10 @@
     "plugins": [
       "expo-notifications",
       [
+        "expo-audio",
+        { "microphonePermission": "PillPal 需要使用麥克風錄下家人的提醒聲音。", "enableBackgroundPlayback": false }
+      ],
+      [
         "expo-image-picker",
         {
           "cameraPermission": "PillPal 需要使用相機拍攝您的藥品。",

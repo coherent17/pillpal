@@ -9,6 +9,8 @@ export interface Settings {
   easy: boolean;
   /** A second reminder when a dose has not been marked half an hour later. */
   followUp: boolean;
+  /** A recorded message from family: a file name, or a data URL on the web. */
+  voice?: string;
   textSize: TextSize;
   highContrast: boolean;
   /** The animation shown after taking a dose. */

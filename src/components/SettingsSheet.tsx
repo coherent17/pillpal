@@ -7,6 +7,7 @@ import { pickBackupFile, saveBackupFile } from '../lib/backupFile';
 import type { Settings, TextSize } from '../lib/settings';
 import type { Data } from '../lib/storage';
 import { BigButton, ChoiceChip, styles } from './ui';
+import { VoiceRecorder } from './VoiceRecorder';
 
 const SIZES: { value: TextSize; label: string }[] = [
   { value: 'normal', label: '標準' },
@@ -78,6 +79,7 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
               </View>
             </Card.Content>
           </Card>
+          <VoiceRecorder voice={settings.voice} onChange={(voice) => onChange({ ...settings, voice })} />
           <Card>
             <Card.Content style={styles.stack}>
               <Text variant="titleLarge">備份與還原</Text>

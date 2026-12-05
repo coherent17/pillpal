@@ -10,6 +10,7 @@ import { PillIcon } from '../components/PillIcon';
 import { styles } from '../components/ui';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
 import { runningLow } from '../lib/doses';
+import { photoSource } from '../lib/photos';
 import { dosesForDay, focusGroup, formatDay, greeting, groupByTime, lastBatch, periodOf, type DoseGroup } from '../lib/schedule';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
@@ -52,7 +53,7 @@ function FocusCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
         {single ? (
           <>
             {single.photoUri
-              ? <Image accessibilityLabel={`${single.name}的照片`} source={{ uri: single.photoUri }} style={{ width: 120, height: 120, borderRadius: 60 }} />
+              ? <Image accessibilityLabel={`${single.name}的照片`} source={{ uri: photoSource(single.photoUri) }} style={{ width: 120, height: 120, borderRadius: 60 }} />
               : <PillIcon color={single.color} shape={single.shape} size={110} />}
             <Text variant="headlineLarge" style={{ textAlign: 'center', fontWeight: '700' }}>{single.name}</Text>
             {!!(single.dose || single.meal) && (

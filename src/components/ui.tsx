@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text, useTheme } from 'react-native-paper';
 
+import { photoSource } from '../lib/photos';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS, SHAPE_LABELS } from '../lib/zh';
 import { PillIcon } from './PillIcon';
@@ -39,7 +40,7 @@ export function ChoiceChip({ label, selected, swatch, onPress }: {
 /** The pill's photo, or a drawing in its shape and color. */
 export function PillAvatar({ medicine }: { medicine: Medicine }) {
   if (medicine.photoUri) {
-    return <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: medicine.photoUri }} style={styles.avatar} />;
+    return <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: photoSource(medicine.photoUri) }} style={styles.avatar} />;
   }
   return <PillIcon color={medicine.color} shape={medicine.shape} />;
 }

@@ -21,6 +21,10 @@ export function flipDose(data: Data, key: string, now: Date): Data {
   return { ...data, medicines, log };
 }
 
+/** Marks or unmarks several doses at once. Those already in the wanted state are left alone. */
+export const setDoses = (data: Data, keys: string[], taken: boolean, now: Date): Data =>
+  keys.reduce((d, key) => (!!d.log[key] === taken ? d : flipDose(d, key, now)), data);
+
 /** Whole days the remaining pills will last, or null if the user does not track them. */
 export function daysLeft(m: Medicine): number | null {
   const daily = perDose(m) * m.times.length;

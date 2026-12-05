@@ -11,7 +11,7 @@ import { Feeding, type Meal } from './src/components/Feeding';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
 import { BigButton, styles } from './src/components/ui';
-import { flipDose } from './src/lib/doses';
+import { setDoses } from './src/lib/doses';
 import { streak } from './src/lib/garden';
 import { successFeedback } from './src/lib/haptics';
 import { addWater } from './src/lib/daily';
@@ -151,23 +151,27 @@ export default function App() {
     setNotice({ text: '已刪除藥品' });
   }
 
-  function flip(key: string) {
-    setData((d) => d && flipDose(d, key, new Date()));
+  function record(keys: string[], taken: boolean, time: Date) {
+    setData((d) => d && setDoses(d, keys, taken, time));
   }
 
-  function toggle(key: string) {
-    const wasTaken = !!data?.log[key];
-    flip(key);
-    if (!wasTaken && data) {
+  /** Records one dose, or all the medicines taken together at one time. */
+  function mark(keys: string[], taken: boolean) {
+    if (!data) return;
+    const changed = keys.filter((key) => !!data.log[key] !== taken);
+    if (changed.length === 0) return;
+    const time = new Date();
+    record(changed, taken, time);
+    if (taken) {
       successFeedback();
-      const time = new Date();
-      const after = flipDose(data, key, time);
-      const medicine = data.medicines.find((m) => m.id === key.split('|')[1]);
+      const after = setDoses(data, changed, true, time);
+      const medicines = changed.flatMap((key) => data.medicines.filter((m) => m.id === key.split('|')[1]));
       const allDone = dosesForDay(after.medicines, after.log, time).every((d) => d.status === 'taken');
       if (allDone) setBurst((n) => n + 1);
-      if (medicine && settings.celebrate && !reducedMotion) setMeal({ medicine, allDone, days: streak(after.log, time) });
+      if (medicines.length && settings.celebrate && !reducedMotion) setMeal({ medicines, allDone, days: streak(after.log, time) });
     }
-    setNotice({ text: wasTaken ? '已改為尚未服用' : '已記錄，做得好！', undo: () => flip(key) });
+    const done = changed.length > 1 ? `已記錄 ${changed.length} 種藥，做得好！` : '已記錄，做得好！';
+    setNotice({ text: taken ? done : '已改為尚未服用', undo: () => record(changed, !taken, new Date()) });
   }
 
   const title = !editing
@@ -223,9 +227,9 @@ export default function App() {
                   <>
                     {!allowed && !settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                     {settings.easy ? (
-                      <EasyTodayScreen data={data} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                      <EasyTodayScreen data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                     ) : (
-                      <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                      <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                     )}
                     {/* In easy mode this goes last, leaving the top of the screen to the medicine. */}
                     {!allowed && settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}

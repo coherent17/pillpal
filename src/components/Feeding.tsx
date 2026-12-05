@@ -9,7 +9,8 @@ import { MascotFigure } from './Mascot';
 import { PillIcon } from './PillIcon';
 
 export interface Meal {
-  medicine: Medicine;
+  /** Everything taken in this mouthful. */
+  medicines: Medicine[];
   days: number;
   allDone: boolean;
 }
@@ -22,6 +23,7 @@ export function Feeding({ meal, outfit, onDone }: { meal: Meal; outfit: Outfit; 
   const [eaten, setEaten] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
+  const several = meal.medicines.length > 1;
 
   useEffect(() => {
     Animated.timing(drop, { toValue: 1, duration: 650, easing: Easing.in(Easing.quad), useNativeDriver: nativeDriver }).start(() => {
@@ -42,12 +44,13 @@ export function Feeding({ meal, outfit, onDone }: { meal: Meal; outfit: Outfit; 
             style={[local.pill, {
               transform: [
                 { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-190, 70] }) },
-                { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '300deg'] }) },
+                // A single pill tumbles; a handful falls side by side.
+                { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['0deg', several ? '0deg' : '300deg'] }) },
                 { scale: drop.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 0.9, 0.3] }) },
               ],
             }]}
           >
-            <PillIcon color={meal.medicine.color} shape={meal.medicine.shape} />
+            {meal.medicines.slice(0, 5).map((m) => <PillIcon key={m.id} color={m.color} shape={m.shape} size={several ? 52 : 72} />)}
           </Animated.View>
         )}
         <Animated.View style={{ transform: [{ scale: gulp }] }}>
@@ -69,7 +72,7 @@ export function Feeding({ meal, outfit, onDone }: { meal: Meal; outfit: Outfit; 
       <View accessibilityLiveRegion="polite" style={local.words}>
         <Text variant="headlineMedium" style={local.title}>{!eaten ? '啊——' : meal.allDone ? '今天全部完成！🎉' : '好棒！'}</Text>
         <Text variant="titleLarge" style={local.title}>
-          {eaten ? (meal.days > 1 ? `🔥 連續 ${meal.days} 天` : '小花喝到水了 🌱') : meal.medicine.name}
+          {eaten ? (meal.days > 1 ? `🔥 連續 ${meal.days} 天` : '小花喝到水了 🌱') : several ? `${meal.medicines.length} 種藥一起吃` : meal.medicines[0].name}
         </Text>
       </View>
     </Pressable>
@@ -79,7 +82,7 @@ export function Feeding({ meal, outfit, onDone }: { meal: Meal; outfit: Outfit; 
 const local = StyleSheet.create({
   shade: { backgroundColor: '#06282aee', alignItems: 'center', justifyContent: 'center', zIndex: 10, gap: 24 },
   stage: { width: 300, height: 300, alignItems: 'center', justifyContent: 'center' },
-  pill: { position: 'absolute', top: 70, zIndex: 2 },
+  pill: { position: 'absolute', top: 70, zIndex: 2, flexDirection: 'row', gap: 4 },
   heart: { position: 'absolute', top: 110, fontSize: 34 },
   words: { alignItems: 'center', gap: 8, minHeight: 100, paddingHorizontal: 24 },
   title: { color: '#ffffff', textAlign: 'center' },

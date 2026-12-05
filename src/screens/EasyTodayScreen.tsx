@@ -2,13 +2,14 @@ import { useRef, type ComponentProps } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { Button, Card, Text, useTheme } from 'react-native-paper';
 
+import { DoseRows } from '../components/DoseRows';
 import { EmptyState } from '../components/EmptyState';
 import { MascotFigure } from '../components/Mascot';
 import { PillIcon } from '../components/PillIcon';
 import { styles } from '../components/ui';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
 import { runningLow } from '../lib/doses';
-import { dosesForDay, focusDose, formatDay, greeting, lastTaken, periodOf, type Dose } from '../lib/schedule';
+import { dosesForDay, focusGroup, formatDay, greeting, groupByTime, lastBatch, periodOf, type DoseGroup } from '../lib/schedule';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
@@ -21,16 +22,24 @@ function HugeButton({ height = 72, ...props }: ComponentProps<typeof Button> & {
   return <Button mode="contained" {...props} contentStyle={{ minHeight: height }} labelStyle={{ fontSize, lineHeight }} />;
 }
 
-function FocusCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => void }) {
+type Mark = (keys: string[], taken: boolean) => void;
+
+function FocusCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
   const { colors } = useTheme();
-  const { key, medicine, time, status } = dose;
+  const { time, doses, status } = group;
   const due = status === 'due';
+  const single = doses.length === 1 ? doses[0].medicine : null;
+  const open = doses.filter((d) => d.status !== 'taken');
   const shownAt = useRef(Date.now());
 
-  // The next dose appears where this button was, so a shaky double tap must not record it too.
-  function take() {
-    if (Date.now() - shownAt.current > 1200) onToggle(key);
-  }
+  // The next medicines appear where this button was, so a shaky double tap must not record them too.
+  const guarded: Mark = (keys, taken) => {
+    if (Date.now() - shownAt.current > 1200) onMark(keys, taken);
+  };
+
+  const label = single ? (due ? '我吃了' : '我提早吃了')
+    : open.length < doses.length ? `其餘 ${open.length} 種吃了`
+      : due ? `全部吃了（${open.length} 種）` : '全部提早吃了';
 
   return (
     <Card style={{ borderWidth: 4, borderColor: due ? colors.error : colors.primary }}>
@@ -38,18 +47,32 @@ function FocusCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => 
         <Text variant="headlineMedium" style={{ color: due ? colors.error : colors.primary, fontWeight: '700' }}>
           {due ? '該吃藥了' : '下一次'}
         </Text>
-        <Text variant="displaySmall">{periodOf(time)} {time}</Text>
-        {medicine.photoUri
-          ? <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: medicine.photoUri }} style={{ width: 120, height: 120, borderRadius: 60 }} />
-          : <PillIcon color={medicine.color} shape={medicine.shape} size={110} />}
-        <Text variant="headlineLarge" style={{ textAlign: 'center', fontWeight: '700' }}>{medicine.name}</Text>
-        {!!(medicine.dose || medicine.meal) && (
-          <Text variant="headlineSmall" style={{ textAlign: 'center' }}>{[medicine.dose, medicine.meal].filter(Boolean).join(' · ')}</Text>
+        <Text variant={single ? 'displaySmall' : 'headlineMedium'}>{periodOf(time)} {time}</Text>
+        {single ? (
+          <>
+            {single.photoUri
+              ? <Image accessibilityLabel={`${single.name}的照片`} source={{ uri: single.photoUri }} style={{ width: 120, height: 120, borderRadius: 60 }} />
+              : <PillIcon color={single.color} shape={single.shape} size={110} />}
+            <Text variant="headlineLarge" style={{ textAlign: 'center', fontWeight: '700' }}>{single.name}</Text>
+            {!!(single.dose || single.meal) && (
+              <Text variant="headlineSmall" style={{ textAlign: 'center' }}>{[single.dose, single.meal].filter(Boolean).join(' · ')}</Text>
+            )}
+          </>
+        ) : (
+          <View style={{ alignSelf: 'stretch' }}>
+            <DoseRows large doses={doses} onMark={guarded} />
+          </View>
         )}
         <View style={{ alignSelf: 'stretch' }}>
           {/* Taking a dose early is possible, but it should not look like the thing to do now. */}
-          <HugeButton height={due ? 104 : 72} mode={due ? 'contained' : 'outlined'} icon="check-bold" buttonColor={due ? SUCCESS : undefined} onPress={take}>
-            {due ? '我吃了' : '我提早吃了'}
+          <HugeButton
+            height={due ? 104 : 72}
+            mode={due ? 'contained' : 'outlined'}
+            icon={single ? 'check-bold' : 'check-all'}
+            buttonColor={due ? SUCCESS : undefined}
+            onPress={() => guarded(open.map((d) => d.key), true)}
+          >
+            {label}
           </HugeButton>
         </View>
       </Card.Content>
@@ -57,19 +80,20 @@ function FocusCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => 
   );
 }
 
-export function EasyTodayScreen({ data, now, onToggle, onAdd, onNotice }: {
+export function EasyTodayScreen({ data, now, onMark, onAdd, onNotice }: {
   data: Data;
   now: Date;
-  onToggle: (key: string) => void;
+  onMark: Mark;
   onAdd: () => void;
   onNotice: (text: string) => void;
 }) {
   const { colors } = useTheme();
   const { medicines, log, profile } = data;
   const doses = dosesForDay(medicines, log, now);
-  const focus = focusDose(doses);
-  const previous = lastTaken(doses, log);
-  const remaining = doses.filter((d) => d.status !== 'taken').length;
+  const groups = groupByTime(doses);
+  const focus = focusGroup(groups);
+  const previous = lastBatch(doses, log);
+  const remaining = groups.filter((g) => g.status !== 'taken').length;
   const low = runningLow(medicines);
   const visit = upcoming(data.appointments, now).find((a) => daysUntil(a.date, now) <= 7);
   const phone = profile.contactPhone.replace(/[^\d+#*]/g, '');
@@ -94,7 +118,7 @@ export function EasyTodayScreen({ data, now, onToggle, onAdd, onNotice }: {
 
       {focus ? (
         <>
-          <FocusCard key={`${focus.key}|${focus.status}`} dose={focus} onToggle={onToggle} />
+          <FocusCard key={`${focus.time}|${focus.status}`} group={focus} onMark={onMark} />
           {remaining > 1 && <Text variant="headlineSmall" style={{ textAlign: 'center' }}>之後還有 {remaining - 1} 次</Text>}
         </>
       ) : (
@@ -106,9 +130,9 @@ export function EasyTodayScreen({ data, now, onToggle, onAdd, onNotice }: {
         </Card>
       )}
 
-      {previous && (
-        <HugeButton mode="text" icon="undo" onPress={() => onToggle(previous.key)}>
-          按錯了，取消 {previous.time}
+      {previous.length > 0 && (
+        <HugeButton mode="text" icon="undo" onPress={() => onMark(previous.map((d) => d.key), false)}>
+          按錯了，取消 {previous[0].time}{previous.length > 1 ? `（${previous.length} 種）` : ''}
         </HugeButton>
       )}
 

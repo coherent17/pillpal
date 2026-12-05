@@ -10,13 +10,14 @@ import { Confetti } from './src/components/Confetti';
 import { Feeding, type Meal } from './src/components/Feeding';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
+import { VoiceReminder } from './src/components/VoiceReminder';
 import { BigButton, styles } from './src/components/ui';
 import { setDoses } from './src/lib/doses';
 import { streak } from './src/lib/garden';
 import { successFeedback } from './src/lib/haptics';
 import { addWater } from './src/lib/daily';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
-import { dateKey, dosesForDay, pruneLog } from './src/lib/schedule';
+import { dateKey, dosesForDay, groupByTime, pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
 import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
@@ -181,6 +182,8 @@ export default function App() {
     setNotice({ text: taken ? done : '已改為尚未服用', undo: () => record(changed, !taken, new Date()) });
   }
 
+  const due = data ? groupByTime(dosesForDay(data.medicines, data.log, now)).filter((g) => g.status === 'due').map((g) => `${today} ${g.time}`).join() : '';
+
   const title = !editing
     ? TABS.find((t) => t.key === tab)!.title
     : data?.medicines.some((m) => m.id === editing.id) ? '編輯藥品' : '新增藥品';
@@ -234,9 +237,12 @@ export default function App() {
                   <>
                     {!allowed && !settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                     {settings.easy ? (
-                      <EasyTodayScreen data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                      <EasyTodayScreen voice={<VoiceReminder voice={settings.voice} due={due} />} data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                     ) : (
-                      <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                      <>
+                        <VoiceReminder voice={settings.voice} due={due} />
+                        <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                      </>
                     )}
                     {/* In easy mode this goes last, leaving the top of the screen to the medicine. */}
                     {!allowed && settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}

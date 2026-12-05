@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { Button, Card, Text, useTheme } from 'react-native-paper';
 
@@ -81,7 +81,9 @@ function FocusCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
   );
 }
 
-export function EasyTodayScreen({ data, now, onMark, onAdd, onNotice }: {
+export function EasyTodayScreen({ data, now, voice, onMark, onAdd, onNotice }: {
+  /** Shown right under the medicine to be taken. */
+  voice?: ReactNode;
   data: Data;
   now: Date;
   onMark: Mark;
@@ -132,6 +134,8 @@ export function EasyTodayScreen({ data, now, onMark, onAdd, onNotice }: {
           </Card.Content>
         </Card>
       )}
+
+      {voice}
 
       <AsNeeded large medicines={medicines} log={log} now={now} onMark={onMark} />
 

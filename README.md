@@ -7,6 +7,7 @@ A medicine reminder for older adults, for Android, iOS and the web, built with E
 ## Features
 
 - Daily reminders and an "I took it" checklist with large text and buttons
+- A short recorded message from family, played when a dose is waiting and the app is open
 - A second reminder when a dose is still unmarked 30 minutes later (can be switched off)
 - Schedules for every day, chosen weekdays or every few days, courses with a last day, and as-needed medicines
 - Medicines due at the same time share one card with a single "took them all" button and one shared reminder, with a warning when before-meal and after-meal medicines are mixed

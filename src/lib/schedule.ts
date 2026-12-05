@@ -76,6 +76,22 @@ export function lastBatch(doses: Dose[], log: DoseLog): Dose[] {
   return taken.filter((d) => takenAt(log[d.key]) === latest);
 }
 
+export interface ReminderSlot {
+  time: string;
+  title: string;
+  body: string;
+}
+
+/** One reminder for each time of day, listing every medicine due then. */
+export function reminderSlots(medicines: Medicine[]): ReminderSlot[] {
+  return groupByTime(dosesForDay(medicines, {}, new Date())).map(({ time, doses }) => ({
+    time,
+    title: doses.length > 1 ? `該吃藥了 💊（${doses.length} 種）` : '該吃藥了 💊',
+    // Meal timing is listed per medicine, since a group can mix before and after meals.
+    body: doses.map(({ medicine: m }) => [m.name, m.dose, m.meal].filter(Boolean).join(' ')).join('、'),
+  }));
+}
+
 /** True when doses still to be taken include both before-meal and after-meal medicines. */
 export function mixedMeals(doses: Dose[]): boolean {
   const meals = new Set(doses.filter((d) => d.status !== 'taken').map((d) => d.medicine.meal));

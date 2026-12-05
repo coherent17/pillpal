@@ -1,37 +1,70 @@
 # PillPal 💊
 
-A medicine reminder for older adults, for Android, iOS and the web, built with Expo (React Native) and [React Native Paper](https://reactnativepaper.com/) (Material Design 3).
+A medicine reminder made for older adults. It runs in the browser and on Android and iPhone, and the interface is in Traditional Chinese (Taiwan).
 
-> **Status:** early version. The interface is in Traditional Chinese. Not yet verified on real devices.
+**[Open the web app →](https://coherent17.github.io/pillpal/)** · **[Download for phones →](https://github.com/coherent17/pillpal/releases/latest)**
 
-## Features
+> **Status:** early version, not yet verified on real devices. PillPal is not a medical device and does not give medical advice. See the [disclaimer](#disclaimer).
 
-- Daily reminders and an "I took it" checklist with large text and buttons
-- A short recorded message from family, played when a dose is waiting and the app is open
-- A second reminder when a dose is still unmarked 30 minutes later (can be switched off)
-- Schedules for every day, chosen weekdays or every few days, courses with a last day, and as-needed medicines
-- Medicines due at the same time share one card with a single "took them all" button and one shared reminder, with a warning when before-meal and after-meal medicines are mixed
-- Optional easy mode (Settings): the home page shows one dose at a time with very large buttons
-- Pill list with color, shape and photo, filterable by color
-- Drug search by Chinese or English name, symptom, or pill appearance (color, shape, imprint) with photos, from [Taiwan FDA open data](https://data.fda.gov.tw/)
-- Side effect information from [openFDA](https://open.fda.gov/apis/) (English), with in-app machine translation into Chinese (browser translator, or [MyMemory](https://mymemory.translated.net/) with a daily limit)
-- Water cup tracker, clinic visit countdowns, a breathing exercise, and badges that unlock outfits for the mascot
-- Meal timing, remaining pill count with refill warning, read aloud, and a daily report to share with family
-- Blood pressure, blood sugar and weight records, and an emergency medication card
-- Installable web app that opens offline
-- Adjustable text size, high contrast, and backup and restore
-- Data stays on the device. Search terms are sent to openFDA, and label text you choose to translate may be sent to MyMemory.
+| Today | Medicines taken together | Easy mode |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/today.png" width="250" alt="Home page with today's progress and a mascot saying a medicine is waiting"> | <img src="docs/screenshots/together.png" width="250" alt="Three medicines due at 08:00 in one card with a take-all button"> | <img src="docs/screenshots/easy.png" width="250" alt="Easy mode with very large text and one big green button"> |
 
-## Reminder support
+| My medicines | Drug search | Health records | Rewards |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/medicines.png" width="190" alt="Medicine list with colors, shapes, schedules and remaining pills"> | <img src="docs/screenshots/search.png" width="190" alt="Search by name, symptom, appearance or side effect"> | <img src="docs/screenshots/health.png" width="190" alt="Blood pressure, blood sugar and weight records"> | <img src="docs/screenshots/garden.png" width="190" alt="A flower that grows with recorded doses, and badges"> |
 
-| Platform | Reminders |
+## What it does
+
+### Remembering medicines
+- A checklist for today with large text and buttons, and an undo for wrong taps
+- Medicines due at the same time share one card, one "全部吃了" (took them all) button and one reminder, with a warning when before-meal and after-meal medicines are mixed
+- Every day, chosen weekdays, every few days, courses with a last day, or only when needed
+- A second reminder if a dose is still unmarked after 30 minutes
+- **Family voice:** record "阿公，吃藥囉！", and it plays when a dose is waiting and the app is open
+- Remaining pill count with a refill warning
+
+### Made for older eyes and hands
+- **Easy mode** (長輩簡易模式, in Settings): one thing to do at a time, with very large buttons and a button to call family
+- Three text sizes and a high contrast option
+- Read aloud, and a daily report to send to family
+
+### Looking things up
+- Search Taiwan's licensed drugs by Chinese or English name, symptom, or appearance (color, shape, imprint)
+- Side effects from US drug labels, with machine translation into Chinese inside the app
+
+### Health and encouragement
+- Blood pressure, blood sugar and weight records, clinic visit countdowns, and an emergency medication card
+- A mascot, a flower that grows, badges with outfits, a water tracker and a breathing exercise
+
+## Install
+
+| Device | How |
 | --- | --- |
-| Android / iOS | Local notifications, also when the app is closed |
-| Web | Only while the page is open. Use "Add reminders to phone calendar" for alarms otherwise |
+| Any browser | Open https://coherent17.github.io/pillpal/ |
+| iPhone | Open the web app in Safari, tap Share, then "Add to Home Screen". Do this before entering data |
+| Android | Download `pillpal.apk` from [Releases](https://github.com/coherent17/pillpal/releases/latest) and allow the installation. It is a test build, not from Google Play |
+| iPhone app (advanced) | `pillpal-unsigned.ipa` has to be sideloaded with your own Apple ID (for example with AltStore or Sideloadly). With a free account, repeat every 7 days |
 
-## Run it
+The web app updates itself; close and reopen it. The phone downloads change only with a new release, so they can be behind the web app.
 
-Requires Node.js (current LTS).
+### Reminders differ by platform
+
+| | Android / iPhone app | Web |
+| --- | --- | --- |
+| Alerts when closed | Yes | No. Export to the phone's calendar (匯出到行事曆) to get alarms |
+| Follow-up after 30 minutes | Yes | Only while the page is open |
+| Family voice | Plays when the app is open; the notification itself uses the normal sound | Same. Some browsers need a tap on "聽家人的提醒" |
+
+Medicines taken every few days or for a limited course are scheduled up to 30 days ahead, so open the app now and then. A reminder asks you to when needed.
+
+## Privacy
+
+Medicines and health records stay on your device; there is no account or server. Back them up from Settings before changing phones (the voice recording is not included). Search terms are sent to [openFDA](https://open.fda.gov/apis/) when searching side effects, and label text you choose to translate may be sent to [MyMemory](https://mymemory.translated.net/).
+
+## Development
+
+Built with [Expo](https://expo.dev/) (React Native), TypeScript and [React Native Paper](https://reactnativepaper.com/). Requires Node.js (current LTS).
 
 ```sh
 npm install
@@ -41,41 +74,37 @@ npm test
 npm start                  # scan the QR code with Expo Go, or press w for web
 ```
 
-Commit the generated `package-lock.json`.
-
-## Deploy
-
-**Web:** in the GitHub repository, set Settings → Pages → Source to "GitHub Actions". Each push to `main` then publishes to https://coherent17.github.io/pillpal/.
-
-**Phone apps without any local tools:** push a version tag (`git tag v0.1.0 && git push origin v0.1.0`), or run the "Phone apps" workflow on `main` from the Actions tab. The release contains an Android APK signed with a debug key (fine for friends, not for Google Play) and, if the iOS build succeeds, an unsigned IPA that must be sideloaded.
-
-**Android with EAS (installable APK):**
-
-```sh
-npx eas-cli@latest login
-npx eas-cli@latest build --platform android --profile preview
+```
+App.tsx            saved data and tab navigation
+src/screens/       one file per page
+src/components/    shared interface pieces
+src/lib/           schedules, reminders, search and storage
+scripts/           drug data, icons and web build helpers
 ```
 
-**iOS:** requires a paid Apple Developer account. No Mac is needed with EAS.
+Files ending in `.web.ts` replace their native versions on the web.
 
-```sh
-npx eas-cli@latest build --platform ios --profile production
-npx eas-cli@latest submit --platform ios
-```
+## Releasing
+
+**Web:** every push to `main` is tested and published to GitHub Pages (Settings → Pages → Source: "GitHub Actions").
+
+**Phone apps:** push a version tag such as `v0.3.0`, or run the "Phone apps" workflow on `main` from the Actions tab. No local tools are needed. The Android APK is signed with a debug key.
+
+**App stores:** [EAS Build](https://docs.expo.dev/build/introduction/) can build store versions. The iOS App Store needs a paid Apple Developer account.
 
 ## Drug data
 
-`public/data/tw-drugs.json` is a snapshot of Taiwan FDA open data (藥品許可證 and 藥品外觀, used under the [Open Government Data License](https://data.gov.tw/license)). The apps download it from the published web page and keep a copy on the device, refreshed weekly. Refresh it with:
+`public/data/tw-drugs.json` is a snapshot of [Taiwan FDA open data](https://data.fda.gov.tw/) (藥品許可證 and 藥品外觀, used under the [Open Government Data License](https://data.gov.tw/license)). The apps download it from the published web page and refresh their copy weekly. To update the snapshot:
 
 ```sh
 python3 scripts/build_tw_data.py
 ```
 
-Pill photos load directly from the Taiwan FDA server and can be several megabytes. That server refuses scripted downloads, so the app does not make its own previews.
+Pill photos load directly from the Taiwan FDA server and can be several megabytes.
 
 ## Disclaimer
 
-PillPal is not a medical device and does not give medical advice. The drug data may be incomplete or out of date. openFDA covers US drug labels. Ask a doctor or pharmacist.
+PillPal is not a medical device and does not give medical advice. Do not rely on it as your only reminder. The drug data may be incomplete or out of date, and openFDA covers US drug labels. Ask a doctor or pharmacist before starting, stopping or changing any medicine.
 
 ## License
 

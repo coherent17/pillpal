@@ -40,8 +40,8 @@ function FocusCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => 
         </Text>
         <Text variant="displaySmall">{periodOf(time)} {time}</Text>
         {medicine.photoUri
-          ? <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: medicine.photoUri }} style={{ width: 160, height: 160, borderRadius: 80 }} />
-          : <PillIcon color={medicine.color} shape={medicine.shape} size={140} />}
+          ? <Image accessibilityLabel={`${medicine.name}的照片`} source={{ uri: medicine.photoUri }} style={{ width: 120, height: 120, borderRadius: 60 }} />
+          : <PillIcon color={medicine.color} shape={medicine.shape} size={110} />}
         <Text variant="headlineLarge" style={{ textAlign: 'center', fontWeight: '700' }}>{medicine.name}</Text>
         {!!(medicine.dose || medicine.meal) && (
           <Text variant="headlineSmall" style={{ textAlign: 'center' }}>{[medicine.dose, medicine.meal].filter(Boolean).join(' · ')}</Text>
@@ -89,12 +89,8 @@ export function EasyTodayScreen({ data, now, onToggle, onAdd, onNotice }: {
 
   return (
     <View style={styles.stack}>
-      <View style={{ alignItems: 'center' }}>
-        <Text variant="headlineLarge" style={{ fontWeight: '700', textAlign: 'center' }}>
-          {greeting(now)}{profile.name ? `，${profile.name}` : ''}
-        </Text>
-        <Text variant="headlineSmall">{formatDay(now)}</Text>
-      </View>
+      {/* Kept to one short line so the button below stays on screen, even with the largest text. */}
+      <Text variant="titleLarge" style={{ textAlign: 'center' }}>{formatDay(now)}</Text>
 
       {focus ? (
         <>

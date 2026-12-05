@@ -45,13 +45,42 @@ export function dosesForDay(medicines: Medicine[], log: DoseLog, now: Date): Dos
     .sort((a, b) => a.time.localeCompare(b.time) || a.medicine.name.localeCompare(b.medicine.name));
 }
 
-/** The one dose to act on now: the earliest missed one, otherwise the next one coming up. */
-export const focusDose = (doses: Dose[]) =>
-  doses.find((d) => d.status === 'due') ?? doses.find((d) => d.status === 'upcoming');
+/** Doses that share a time, which people usually swallow together. */
+export interface DoseGroup {
+  time: string;
+  doses: Dose[];
+  status: Dose['status'];
+}
 
-/** The dose marked as taken most recently, so a wrong tap can be undone. */
-export const lastTaken = (doses: Dose[], log: DoseLog) =>
-  doses.filter((d) => d.status === 'taken').sort((a, b) => log[b.key].localeCompare(log[a.key]))[0];
+/** Takes doses in time order, as dosesForDay returns them. Different times are never merged. */
+export function groupByTime(doses: Dose[]): DoseGroup[] {
+  const groups = new Map<string, Dose[]>();
+  for (const dose of doses) groups.set(dose.time, [...(groups.get(dose.time) ?? []), dose]);
+  return [...groups].map(([time, members]) => ({
+    time,
+    doses: members,
+    status: members.find((d) => d.status !== 'taken')?.status ?? 'taken',
+  }));
+}
+
+/** The one time to act on now: the earliest missed one, otherwise the next one coming up. */
+export const focusGroup = (groups: DoseGroup[]) =>
+  groups.find((g) => g.status === 'due') ?? groups.find((g) => g.status === 'upcoming');
+
+const takenAt = (entry: string) => entry.split('#')[0];
+
+/** The doses recorded by the most recent tap, so a wrong tap can be undone. */
+export function lastBatch(doses: Dose[], log: DoseLog): Dose[] {
+  const taken = doses.filter((d) => d.status === 'taken');
+  const latest = taken.map((d) => takenAt(log[d.key])).sort().pop();
+  return taken.filter((d) => takenAt(log[d.key]) === latest);
+}
+
+/** True when doses still to be taken include both before-meal and after-meal medicines. */
+export function mixedMeals(doses: Dose[]): boolean {
+  const meals = new Set(doses.filter((d) => d.status !== 'taken').map((d) => d.medicine.meal));
+  return meals.has('飯前') && meals.has('飯後');
+}
 
 /** Drops entries older than `days` so the log does not grow forever. */
 export function pruneLog(log: DoseLog, now: Date, days = 30): DoseLog {

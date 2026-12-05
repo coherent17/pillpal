@@ -3,12 +3,12 @@ import { cheer, moodFor } from '../src/lib/cheer';
 import { growth, streak } from '../src/lib/garden';
 import { badges } from '../src/lib/badges';
 import { addWater, countdown, parseDate } from '../src/lib/daily';
-import { daysLeft, flipDose } from '../src/lib/doses';
+import { daysLeft, flipDose, setDoses } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
-import { doseKey, dosesForDay, focusDose, lastTaken, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
+import { doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Medicine } from '../src/lib/types';
 
@@ -165,13 +165,22 @@ test('water, visit dates and badges', () => {
   expect(badges(data, now).filter((b) => b.earned).map((b) => b.id)).toEqual(['water']);
 });
 
-test('easy mode shows the oldest missed dose and can undo the latest one', () => {
+test('doses at the same time are grouped and recorded together', () => {
   const noon = new Date(2026, 11, 4, 12, 0);
-  const morning = doseKey(noon, 'a', '08:00');
-  const night = doseKey(noon, 'a', '20:00');
-  expect(focusDose(dosesForDay([med], {}, noon))?.time).toBe('08:00');
-  expect(focusDose(dosesForDay([med], { [morning]: 'x' }, noon))?.time).toBe('20:00');
-  const log = { [morning]: '2026-12-04T05:00:00.000Z', [night]: '2026-12-04T04:00:00.000Z#1' };
-  expect(focusDose(dosesForDay([med], log, noon))).toBeUndefined();
-  expect(lastTaken(dosesForDay([med], log, noon), log)?.time).toBe('08:00');
+  const other: Medicine = { ...med, id: 'b', times: ['08:00'], stock: 5, meal: '飯前' };
+  const start = { ...base, medicines: [{ ...med, meal: '飯後' as const }, other] };
+  const today = (data: typeof start) => dosesForDay(data.medicines, data.log, noon);
+  const groups = groupByTime(today(start));
+  expect(groups.map((g) => [g.time, g.doses.length, g.status])).toEqual([['08:00', 2, 'due'], ['20:00', 1, 'upcoming']]);
+  expect(mixedMeals(groups[0].doses)).toBe(true);
+
+  const keys = groups[0].doses.map((d) => d.key);
+  const taken = setDoses(start, keys, true, noon);
+  expect(focusGroup(groupByTime(today(taken)))?.time).toBe('20:00');
+  expect(lastBatch(today(taken), taken.log).map((d) => d.key)).toEqual(keys);
+  expect(taken.medicines[1].stock).toBe(4);
+  // Recording again changes nothing, and undo restores the pill count.
+  expect(setDoses(taken, keys, true, noon)).toEqual(taken);
+  expect(setDoses(taken, keys, false, noon).medicines[1].stock).toBe(5);
+  expect(lastBatch(today(start), start.log)).toEqual([]);
 });

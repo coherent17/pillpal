@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Animated, View } from 'react-native';
 import { Card, Text, useTheme } from 'react-native-paper';
 
+import { DoseRows } from '../components/DoseRows';
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
 import { Garden } from '../components/Garden';
@@ -14,7 +15,7 @@ import { PressableScale } from '../components/PressableScale';
 import { Ring } from '../components/Ring';
 import { SKY_COLORS, SkyArt, skyAt } from '../components/SkyArt';
 import { BigButton, PillSummary, styles } from '../components/ui';
-import { dateKey, dosesForDay, formatDay, greeting, nextStep, periodOf, weekHistory, type Dose, type Period } from '../lib/schedule';
+import { dateKey, dosesForDay, formatDay, greeting, groupByTime, nextStep, periodOf, weekHistory, type Dose, type DoseGroup, type Period } from '../lib/schedule';
 import type { Outfit } from '../lib/badges';
 import { moodFor } from '../lib/cheer';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
@@ -48,7 +49,48 @@ function Overdue({ color }: { color: string }) {
   );
 }
 
-function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => void }) {
+type Mark = (keys: string[], taken: boolean) => void;
+
+/** Several medicines at the same time share one card and one button. */
+function GroupCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
+  const { colors } = useTheme();
+  const { time, doses, status } = group;
+  const open = doses.filter((d) => d.status !== 'taken');
+
+  if (status === 'taken') {
+    return (
+      <Card mode="contained" style={{ backgroundColor: '#e2f1e5' }}>
+        <Card.Content style={styles.summary}>
+          <MaterialCommunityIcons name="check-circle" size={40} color={SUCCESS} />
+          <View style={{ flex: 1 }}>
+            <Text variant="titleLarge" style={{ color: SUCCESS }}>{doses.map((d) => d.medicine.name).join('、')}</Text>
+            <Text variant="bodyMedium">{time} 已服用 {doses.length} 種</Text>
+          </View>
+          <BigButton mode="text" onPress={() => onMark(doses.map((d) => d.key), false)}>復原</BigButton>
+        </Card.Content>
+      </Card>
+    );
+  }
+
+  const due = status === 'due';
+  return (
+    <Card style={due && { borderWidth: 3, borderColor: colors.error }}>
+      <Card.Content style={styles.stack}>
+        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
+          <Text variant="headlineMedium">{time}</Text>
+          {due && <Overdue color={colors.error} />}
+        </View>
+        <Text variant="titleMedium">這個時間一起吃 {doses.length} 種藥</Text>
+        <DoseRows doses={doses} onMark={onMark} />
+        <BigButton icon="check-all" onPress={() => onMark(open.map((d) => d.key), true)}>
+          {open.length === doses.length ? `全部吃了（${open.length} 種）` : `其餘 ${open.length} 種吃了`}
+        </BigButton>
+      </Card.Content>
+    </Card>
+  );
+}
+
+function DoseCard({ dose, onMark }: { dose: Dose; onMark: Mark }) {
   const { colors } = useTheme();
   const { key, medicine, time, status } = dose;
 
@@ -62,7 +104,7 @@ function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => v
             <Text variant="titleLarge" style={{ color: SUCCESS }}>{medicine.name}</Text>
             <Text variant="bodyMedium">{time} 已服用</Text>
           </View>
-          <BigButton mode="text" onPress={() => onToggle(key)}>復原</BigButton>
+          <BigButton mode="text" onPress={() => onMark([key], false)}>復原</BigButton>
         </Card.Content>
       </Card>
     );
@@ -77,7 +119,7 @@ function DoseCard({ dose, onToggle }: { dose: Dose; onToggle: (key: string) => v
           {due && <Overdue color={colors.error} />}
         </View>
         <PillSummary medicine={medicine} title={medicine.name} />
-        <BigButton icon="check" onPress={() => onToggle(key)}>我吃了</BigButton>
+        <BigButton icon="check" onPress={() => onMark([key], true)}>我吃了</BigButton>
       </Card.Content>
     </Card>
   );
@@ -120,19 +162,20 @@ function Week({ log, now }: { log: DoseLog; now: Date }) {
   );
 }
 
-export function TodayScreen({ data, now, outfit, onOutfit, onWater, onToggle, onAdd, onNotice }: {
+export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAdd, onNotice }: {
   data: Data;
   outfit: Outfit;
   onOutfit: (outfit: Outfit) => void;
   onWater: (change: number) => void;
   now: Date;
-  onToggle: (key: string) => void;
+  onMark: Mark;
   onAdd: () => void;
   onNotice: (text: string) => void;
 }) {
   const { colors } = useTheme();
   const { medicines, log } = data;
   const doses = dosesForDay(medicines, log, now);
+  const groups = groupByTime(doses);
   const taken = doses.filter((d) => d.status === 'taken').length;
   const low = runningLow(medicines);
   const sky = skyAt(now);
@@ -195,11 +238,11 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onToggle, on
           </Card.Content>
         </Card>
       )}
-      {doses.map((dose, index) => {
-        const period = periodOf(dose.time);
-        const first = index === 0 || periodOf(doses[index - 1].time) !== period;
+      {groups.map((group, index) => {
+        const period = periodOf(group.time);
+        const first = index === 0 || periodOf(groups[index - 1].time) !== period;
         return (
-          <FadeIn key={dose.key} delay={Math.min(index, 5) * 60}>
+          <FadeIn key={group.time} delay={Math.min(index, 5) * 60}>
             <View style={styles.stack}>
               {first && (
                 <View style={[styles.row, { alignItems: 'center' }]}>
@@ -212,16 +255,18 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onToggle, on
                 <View style={{ width: 20, alignItems: 'center' }}>
                   <View style={{ width: 3, height: 22, backgroundColor: '#9fd8d4' }} />
                   <MaterialCommunityIcons
-                    name={dose.status === 'taken' ? 'check-circle' : dose.status === 'due' ? 'alert-circle' : 'circle-outline'}
+                    name={group.status === 'taken' ? 'check-circle' : group.status === 'due' ? 'alert-circle' : 'circle-outline'}
                     size={20}
-                    color={dose.status === 'taken' ? SUCCESS : dose.status === 'due' ? colors.error : colors.primary}
+                    color={group.status === 'taken' ? SUCCESS : group.status === 'due' ? colors.error : colors.primary}
                   />
                   <View style={{ width: 3, flex: 1, backgroundColor: '#9fd8d4' }} />
                 </View>
                 {/* The key restarts the animation when a dose changes between taken and not taken. */}
                 <View style={{ flex: 1 }}>
-                  <FadeIn key={dose.status === 'taken' ? 'taken' : 'open'}>
-                    <DoseCard dose={dose} onToggle={onToggle} />
+                  <FadeIn key={group.status === 'taken' ? 'taken' : 'open'}>
+                    {group.doses.length > 1
+                      ? <GroupCard group={group} onMark={onMark} />
+                      : <DoseCard dose={group.doses[0]} onMark={onMark} />}
                   </FadeIn>
                 </View>
               </View>

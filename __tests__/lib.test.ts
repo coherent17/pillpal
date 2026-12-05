@@ -8,7 +8,7 @@ import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
-import { doseKey, dosesForDay, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
+import { doseKey, dosesForDay, focusDose, lastTaken, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Medicine } from '../src/lib/types';
 
@@ -163,4 +163,15 @@ test('water, visit dates and badges', () => {
   expect(countdown('2026-12-05', now)).toBe('明天');
   const data = { ...base, medicines: [], water: { '2026-12-04': 8 } };
   expect(badges(data, now).filter((b) => b.earned).map((b) => b.id)).toEqual(['water']);
+});
+
+test('easy mode shows the oldest missed dose and can undo the latest one', () => {
+  const noon = new Date(2026, 11, 4, 12, 0);
+  const morning = doseKey(noon, 'a', '08:00');
+  const night = doseKey(noon, 'a', '20:00');
+  expect(focusDose(dosesForDay([med], {}, noon))?.time).toBe('08:00');
+  expect(focusDose(dosesForDay([med], { [morning]: 'x' }, noon))?.time).toBe('20:00');
+  const log = { [morning]: '2026-12-04T05:00:00.000Z', [night]: '2026-12-04T04:00:00.000Z#1' };
+  expect(focusDose(dosesForDay([med], log, noon))).toBeUndefined();
+  expect(lastTaken(dosesForDay([med], log, noon), log)?.time).toBe('08:00');
 });

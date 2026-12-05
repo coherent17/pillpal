@@ -7,6 +7,7 @@ A medicine reminder for older adults, for Android, iOS and the web, built with E
 ## Features
 
 - Daily reminders and an "I took it" checklist with large text and buttons
+- Optional easy mode (Settings): the home page shows one dose at a time with very large buttons
 - Pill list with color, shape and photo, filterable by color
 - Drug search by Chinese or English name, symptom, or pill appearance (color, shape, imprint) with photos, from [Taiwan FDA open data](https://data.fda.gov.tw/)
 - Side effect information from [openFDA](https://open.fda.gov/apis/) (English), with in-app machine translation into Chinese (browser translator, or [MyMemory](https://mymemory.translated.net/) with a daily limit)

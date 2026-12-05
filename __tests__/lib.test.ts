@@ -7,6 +7,7 @@ import { daysLeft, flipDose, runningLow, setDoses } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
+import { relocatePhoto } from '../src/lib/photoPath';
 import { planFollowUps, planReminders } from '../src/lib/plan';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { describeSchedule, isDueOn, doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, reminderSlots, toggleTime, weekHistory } from '../src/lib/schedule';
@@ -246,4 +247,10 @@ test('an unmarked dose is followed up half an hour later', () => {
   expect(marked[0].at).toEqual(new Date(2026, 11, 5, 0, 15));
   // Just after midnight, last night's follow-up is still pending.
   expect(planFollowUps([medicine], {}, new Date(2026, 11, 5, 0, 5))[0].at).toEqual(new Date(2026, 11, 5, 0, 15));
+});
+
+test('a photo is found again after the app folder moves', () => {
+  expect(relocatePhoto('file:///old/Documents/pills/1.jpg', 'file:///new/Documents/')).toBe('file:///new/Documents/pills/1.jpg');
+  expect(relocatePhoto('https://example.com/pills/1.jpg', 'file:///new/')).toBe('https://example.com/pills/1.jpg');
+  expect(relocatePhoto('data:image/jpeg;base64,AAAA', 'file:///new/')).toBe('data:image/jpeg;base64,AAAA');
 });

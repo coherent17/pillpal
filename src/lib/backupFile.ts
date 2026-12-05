@@ -6,12 +6,13 @@ import * as Sharing from 'expo-sharing';
 import { parseBackup, serializeBackup } from './backup';
 import { dateKey } from './schedule';
 import type { Data } from './storage';
+import { photoSource } from './photos';
 
 export async function saveBackupFile(data: Data): Promise<void> {
   const medicines = await Promise.all(
     data.medicines.map(async (m) => {
       if (!m.photoUri?.startsWith('file:')) return m;
-      const photo = new File(m.photoUri);
+      const photo = new File(photoSource(m.photoUri));
       return { ...m, photoUri: photo.exists ? `data:image/jpeg;base64,${await photo.base64()}` : undefined };
     }),
   );

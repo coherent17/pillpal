@@ -1,5 +1,7 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
 
+export const photoSource = (uri: string): string => uri;
+
 /** Shrinks the image so it fits in browser storage. */
 export function keepPhoto(asset: ImagePickerAsset): Promise<string> {
   return new Promise((resolve, reject) => {

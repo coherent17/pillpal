@@ -84,11 +84,15 @@ scripts/           drug data, icons and web build helpers
 
 Files ending in `.web.ts` replace their native versions on the web.
 
+## Testing on a device
+
+The "Device test" workflow builds the Android app, installs it over the last release on an emulator and checks the upgrade, reminder timing, the follow-up, voice recording and a restart. Run it from the Actions tab before a release.
+
 ## Releasing
 
 **Web:** every push to `main` is tested and published to GitHub Pages (Settings → Pages → Source: "GitHub Actions").
 
-**Phone apps:** push a version tag such as `v0.4.0`, or run the "Phone apps" workflow on `main` from the Actions tab. No local tools are needed. The Android APK is signed with a debug key.
+**Phone apps:** push a version tag such as `v0.4.1`, or run the "Phone apps" workflow on `main` from the Actions tab. No local tools are needed. The Android APK is signed with a debug key.
 
 **App stores:** [EAS Build](https://docs.expo.dev/build/introduction/) can build store versions. The iOS App Store needs a paid Apple Developer account.
 

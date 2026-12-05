@@ -2,7 +2,7 @@
   "expo": {
     "name": "PillPal",
     "slug": "pillpal",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
@@ -12,7 +12,8 @@
     },
     "android": {
       "package": "com.coherent17.pillpal",
-      "versionCode": 4,
+      "versionCode": 5,
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.USE_EXACT_ALARM"],
       "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#00696b" }
     },
     "web": {

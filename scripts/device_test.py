@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Drives the published Android APKs on an emulator, the way a user would.
+"""Drives the Android app on an emulator, the way a user would.
 
-Expects old.apk and new.apk in the working directory and one running emulator. Reminders are
+Expects old.apk (published) and new.apk (built from this source) in the working directory and one running emulator. Reminders are
 waited for in real time, so a run takes about 50 minutes.
 """
 import re
@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
 PKG = "com.coherent17.pillpal"
+# A medicine reminder later than this counts as a failure.
+LATE = timedelta(minutes=3)
 results = []
 
 
@@ -179,11 +181,11 @@ def run():
     tap("開啟提醒")
     tap("Allow", optional=True)
     time.sleep(3)
-    check("v0.3.0 installs and saves a medicine", find(lambda label, _: "OldPill" in label) is not None)
+    check("the published app installs and saves a medicine", find(lambda label, _: "OldPill" in label) is not None)
     background()
 
     out = adb("install", "-r", "new.apk")
-    check("v0.4.0 installs over v0.3.0", "Success" in out, out.strip()[-200:])
+    check("the new build installs over it", "Success" in out, out.strip()[-200:])
     launch()
     check("the medicine survives the upgrade", find(lambda label, _: "OldPill" in label) is not None, visible()[:300])
 
@@ -200,10 +202,10 @@ def run():
 
     note, when = wait_for(lambda n: "該吃藥了" in n and "PillAlpha" in n, first + timedelta(minutes=12))
     check("reminder arrives with the app closed and lists both medicines",
-          bool(note) and "PillBravo" in note, f"due {first:%H:%M}, seen {when:%H:%M:%S}: {note or posted()}")
+          bool(note) and "PillBravo" in note and when <= first + LATE, f"due {first:%H:%M}, seen {when:%H:%M:%S}: {note or posted()}")
 
     note, when = wait_for(lambda n: "該吃藥了" in n and "PillCharlie" in n, second + timedelta(minutes=12))
-    check("second reminder arrives", bool(note), f"due {second:%H:%M}, seen {when:%H:%M:%S}: {note or posted()}")
+    check("second reminder arrives on time", bool(note) and when <= second + LATE, f"due {second:%H:%M}, seen {when:%H:%M:%S}: {note or posted()}")
     launch()
     tap("今天")
     swipe(False)
@@ -214,7 +216,7 @@ def run():
 
     follow = first + timedelta(minutes=30)
     note, when = wait_for(lambda n: "還沒記錄" in n and "PillAlpha" in n, follow + timedelta(minutes=12))
-    check("follow-up arrives for the unmarked dose", bool(note), f"due {follow:%H:%M}, seen {when:%H:%M:%S}: {note or posted()}")
+    check("follow-up arrives on time for the unmarked dose", bool(note) and when <= follow + LATE, f"due {follow:%H:%M}, seen {when:%H:%M:%S}: {note or posted()}")
     while device_now() < second + timedelta(minutes=42):
         time.sleep(30)
     wrong = [n for n in posted() if "還沒記錄" in n and "PillCharlie" in n]

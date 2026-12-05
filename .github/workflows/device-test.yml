@@ -1,0 +1,42 @@
+# Installs the published APKs on an emulator and checks upgrades, reminders and recording.
+name: Device test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/device-test']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OLD: v0.3.0
+      NEW: v0.4.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the published apps
+        run: |
+          base=https://github.com/${{ github.repository }}/releases/download
+          curl -fL -o old.apk "$base/$OLD/pillpal.apk"
+          curl -fL -o new.apk "$base/$NEW/pillpal.apk"
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: python3 scripts/device_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots

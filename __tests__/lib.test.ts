@@ -7,7 +7,7 @@ import { daysLeft, flipDose, runningLow, setDoses } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
-import { planReminders } from '../src/lib/plan';
+import { planFollowUps, planReminders } from '../src/lib/plan';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { describeSchedule, isDueOn, doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, reminderSlots, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
@@ -234,4 +234,16 @@ test('the calendar follows weekdays and course length', () => {
   expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
   expect(ics).toContain('DTSTART:20261207T080000');
   expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959');
+});
+
+test('an unmarked dose is followed up half an hour later', () => {
+  const now = new Date(2026, 11, 4, 8, 10);
+  const medicine: Medicine = { ...med, times: ['08:00', '23:45'] };
+  const first = planFollowUps([medicine], {}, now)[0];
+  expect(first.at).toEqual(new Date(2026, 11, 4, 8, 30));
+  expect(first.body).toContain('不要重複吃');
+  const marked = planFollowUps([medicine], { [doseKey(now, 'a', '08:00')]: 'x' }, now);
+  expect(marked[0].at).toEqual(new Date(2026, 11, 5, 0, 15));
+  // Just after midnight, last night's follow-up is still pending.
+  expect(planFollowUps([medicine], {}, new Date(2026, 11, 5, 0, 5))[0].at).toEqual(new Date(2026, 11, 5, 0, 15));
 });

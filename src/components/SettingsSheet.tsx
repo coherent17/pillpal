@@ -53,6 +53,15 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
           </Card>
           <Card>
             <Card.Content style={styles.stack}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <Text variant="titleLarge" style={{ flex: 1 }}>沒吃再提醒一次</Text>
+                <Switch accessibilityLabel="沒吃再提醒一次" value={settings.followUp} onValueChange={(followUp) => onChange({ ...settings, followUp })} />
+              </View>
+              <Text variant="bodyLarge">30 分鐘後還沒按「我吃了」就再提醒。網頁版要開著頁面才會提醒。</Text>
+            </Card.Content>
+          </Card>
+          <Card>
+            <Card.Content style={styles.stack}>
               <Text variant="titleLarge">文字大小</Text>
               <View style={styles.row}>
                 {SIZES.map((s) => (

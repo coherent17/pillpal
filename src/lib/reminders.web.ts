@@ -2,7 +2,8 @@
 // so these only fire while PillPal is open. The calendar export covers the rest.
 import { dateKey, minutesOfDay, reminderSlots } from './schedule';
 import type { Appointment } from './daily';
-import type { Medicine } from './types';
+import { planFollowUps } from './plan';
+import type { DoseLog, Medicine } from './types';
 
 let timer: ReturnType<typeof setInterval> | undefined;
 const fired = new Set<string>();
@@ -27,7 +28,7 @@ async function notify(title: string, message: string) {
   }
 }
 
-export async function syncReminders(medicines: Medicine[], _appointments: Appointment[]): Promise<void> {
+export async function syncReminders(medicines: Medicine[], _appointments: Appointment[], log: DoseLog, followUp: boolean): Promise<void> {
   clearInterval(timer);
   const check = () => {
     const now = new Date();
@@ -37,6 +38,15 @@ export async function syncReminders(medicines: Medicine[], _appointments: Appoin
       const key = `${dateKey(now)}|${time}|${body}`;
       // Background tabs are throttled, so allow a few minutes of delay.
       if (late >= 0 && late <= 5 && !fired.has(key)) {
+        fired.add(key);
+        notify(title, body);
+      }
+    }
+    if (!followUp) return;
+    // Looking a few minutes back finds follow-ups that have just come due.
+    for (const { at, title, body } of planFollowUps(medicines, log, new Date(now.getTime() - 5 * 60_000))) {
+      const key = `${at.getTime()}|${body}`;
+      if (at <= now && !fired.has(key)) {
         fired.add(key);
         notify(title, body);
       }

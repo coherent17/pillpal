@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import type { Appointment } from './daily';
+import { reminderSlots } from './schedule';
 import type { Medicine } from './types';
 
 const CHANNEL = 'medicine';
@@ -34,14 +35,12 @@ export async function enableReminders(): Promise<boolean> {
 
 async function reschedule(medicines: Medicine[], appointments: Appointment[]) {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const m of medicines) {
-    for (const time of m.times) {
-      const [hour, minute] = time.split(':').map(Number);
-      await Notifications.scheduleNotificationAsync({
-        content: { title: '該吃藥了 💊', body: `${m.name} ${m.dose}`.trim(), sound: true },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
-      });
-    }
+  for (const { time, title, body } of reminderSlots(medicines)) {
+    const [hour, minute] = time.split(':').map(Number);
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, sound: true },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
+    });
   }
   for (const a of appointments) {
     const [year, month, day] = a.date.split('-').map(Number);

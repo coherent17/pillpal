@@ -8,7 +8,7 @@ import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
-import { doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
+import { doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, reminderSlots, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Data } from '../src/lib/storage';
 import type { Medicine } from '../src/lib/types';
@@ -184,4 +184,12 @@ test('doses at the same time are grouped and recorded together', () => {
   expect(setDoses(taken, keys, true, noon)).toEqual(taken);
   expect(setDoses(taken, keys, false, noon).medicines[1].stock).toBe(5);
   expect(lastBatch(today(start), start.log)).toEqual([]);
+});
+
+test('medicines at the same time share one reminder', () => {
+  const other: Medicine = { ...med, id: 'b', name: 'B', dose: '', times: ['08:00'], meal: '飯前' };
+  const slots = reminderSlots([{ ...med, name: 'A', dose: '1 顆' }, other]);
+  expect(slots.map((s) => s.time)).toEqual(['08:00', '20:00']);
+  expect(slots[0]).toMatchObject({ title: '該吃藥了 💊（2 種）', body: 'A 1 顆、B 飯前' });
+  expect(slots[1]).toMatchObject({ title: '該吃藥了 💊', body: 'A 1 顆' });
 });

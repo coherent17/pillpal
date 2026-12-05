@@ -45,6 +45,14 @@ export function dosesForDay(medicines: Medicine[], log: DoseLog, now: Date): Dos
     .sort((a, b) => a.time.localeCompare(b.time) || a.medicine.name.localeCompare(b.medicine.name));
 }
 
+/** The one dose to act on now: the earliest missed one, otherwise the next one coming up. */
+export const focusDose = (doses: Dose[]) =>
+  doses.find((d) => d.status === 'due') ?? doses.find((d) => d.status === 'upcoming');
+
+/** The dose marked as taken most recently, so a wrong tap can be undone. */
+export const lastTaken = (doses: Dose[], log: DoseLog) =>
+  doses.filter((d) => d.status === 'taken').sort((a, b) => log[b.key].localeCompare(log[a.key]))[0];
+
 /** Drops entries older than `days` so the log does not grow forever. */
 export function pruneLog(log: DoseLog, now: Date, days = 30): DoseLog {
   const cutoff = new Date(now);

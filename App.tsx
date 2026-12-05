@@ -20,6 +20,7 @@ import { dosesForDay, pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
 import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
+import { EasyTodayScreen } from './src/screens/EasyTodayScreen';
 import { HealthScreen } from './src/screens/HealthScreen';
 import { MedicinesScreen } from './src/screens/MedicinesScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
@@ -221,7 +222,11 @@ export default function App() {
                 {key === 'Today' && (
                   <>
                     {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
-                    <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                    {settings.easy ? (
+                      <EasyTodayScreen data={data} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                    ) : (
+                      <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                    )}
                   </>
                 )}
                 {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}

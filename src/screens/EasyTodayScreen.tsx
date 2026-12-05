@@ -132,7 +132,7 @@ export function EasyTodayScreen({ data, now, onMark, onAdd, onNotice }: {
 
       {previous.length > 0 && (
         <HugeButton mode="text" icon="undo" onPress={() => onMark(previous.map((d) => d.key), false)}>
-          按錯了，取消 {previous[0].time}{previous.length > 1 ? `（${previous.length} 種）` : ''}
+          按錯了，取消 {previous.length > 1 ? `${previous.length} 種` : previous[0].time}
         </HugeButton>
       )}
 

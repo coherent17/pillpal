@@ -1,15 +1,18 @@
 // Plain text versions of the user's information, for reading aloud or sending to family.
 import { describeMeasurement, KINDS, type Profile } from './health';
-import { dosesForDay, formatDay } from './schedule';
+import { describeSchedule, dosesForDay, formatDay, hasEnded, takenAsNeeded } from './schedule';
 import type { Data } from './storage';
 import type { Medicine } from './types';
 
-const medicineLine = (m: Medicine) =>
-  [m.name, m.dose, m.meal, `每天 ${m.times.join('、')}`].filter(Boolean).join('，');
+const medicineLine = (m: Medicine, now: Date) =>
+  [m.name, m.dose, m.meal, `${describeSchedule(m, now)} ${m.times.join('、')}`.trim()].filter(Boolean).join('，');
 
 export function todayReport(data: Data, now: Date): string {
   const doses = dosesForDay(data.medicines, data.log, now);
   const lines = doses.map((d) => `${d.status === 'taken' ? '✅ 已服用' : '⬜ 未服用'} ${d.time} ${d.medicine.name}`);
+  for (const m of data.medicines.filter((m) => m.asNeeded)) {
+    for (const { time } of takenAsNeeded(m.id, data.log, now)) lines.push(`✅ 需要時服用 ${time} ${m.name}`);
+  }
   const today = data.measurements.filter((m) => new Date(m.at).toDateString() === now.toDateString());
   return [
     `${formatDay(now)} 用藥回報`,
@@ -26,7 +29,7 @@ export function spokenToday(data: Data, now: Date): string {
     .join('。')}。`;
 }
 
-export function emergencyText(profile: Profile, medicines: Medicine[]): string {
+export function emergencyText(profile: Profile, medicines: Medicine[], now = new Date()): string {
   const rows: [string, string][] = [
     ['姓名', profile.name],
     ['出生年', profile.birthYear],
@@ -35,10 +38,11 @@ export function emergencyText(profile: Profile, medicines: Medicine[]): string {
     ['疾病', profile.conditions],
     ['緊急聯絡人', [profile.contactName, profile.contactPhone].filter(Boolean).join(' ')],
   ];
+  const current = medicines.filter((m) => !hasEnded(m, now));
   return [
     '緊急用藥資料',
     ...rows.filter(([, value]) => value).map(([label, value]) => `${label}：${value}`),
     '目前用藥：',
-    ...(medicines.length ? medicines.map((m) => `・${medicineLine(m)}`) : ['・無紀錄']),
+    ...(current.length ? current.map((m) => `・${medicineLine(m, now)}`) : ['・無紀錄']),
   ].join('\n');
 }

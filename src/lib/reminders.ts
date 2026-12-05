@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import type { Appointment } from './daily';
-import { reminderSlots } from './schedule';
+import { atTime, planReminders } from './plan';
 import type { Medicine } from './types';
 
 const CHANNEL = 'medicine';
@@ -35,11 +35,17 @@ export async function enableReminders(): Promise<boolean> {
 
 async function reschedule(medicines: Medicine[], appointments: Appointment[]) {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const { time, title, body } of reminderSlots(medicines)) {
+  const types = Notifications.SchedulableTriggerInputTypes;
+  for (const { when, time, title, body } of planReminders(medicines, new Date(), 56 - Math.min(appointments.length, 8))) {
     const [hour, minute] = time.split(':').map(Number);
     await Notifications.scheduleNotificationAsync({
       content: { title, body, sound: true },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
+      trigger: when.kind === 'daily'
+        ? { type: types.DAILY, hour, minute, channelId: CHANNEL }
+        : when.kind === 'weekly'
+          // Expo counts weekdays from 1 for Sunday.
+          ? { type: types.WEEKLY, weekday: when.weekday + 1, hour, minute, channelId: CHANNEL }
+          : { type: types.DATE, date: atTime(when.date, time), channelId: CHANNEL },
     });
   }
   for (const a of appointments) {

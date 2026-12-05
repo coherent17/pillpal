@@ -26,8 +26,17 @@ export interface Medicine {
   id: string;
   name: string;
   dose: string;
-  /** Daily reminder times, 24-hour "HH:MM". */
+  /** Reminder times on the days it is due, 24-hour "HH:MM". Empty when only taken as needed. */
   times: string[];
+  /** Days of the week it is due, 0 for Sunday. Left empty for any day. */
+  weekdays?: number[];
+  /** Due every this many days, counting from startDate. */
+  everyDays?: number;
+  /** First and last day to take it, "YYYY-MM-DD". */
+  startDate?: string;
+  endDate?: string;
+  /** No fixed times; recorded whenever it is taken. */
+  asNeeded?: boolean;
   color: PillColor;
   shape: PillShape;
   photoUri?: string;

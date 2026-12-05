@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { Text, TextInput, useTheme } from 'react-native-paper';
 
 import { keepPhoto } from '../lib/photos';
-import { parseTime, splitTimes, toggleTime } from '../lib/schedule';
+import { daysFromNow, parseDate } from '../lib/daily';
+import { dateKey, parseTime, splitTimes, toggleTime, WEEK_ORDER } from '../lib/schedule';
 import { MEALS, PILL_SHAPES, type Medicine } from '../lib/types';
 import { SHAPE_LABELS } from '../lib/zh';
 import { ColorPicker } from './ColorPicker';
@@ -19,6 +20,17 @@ const QUICK_TIMES = [
   { label: '睡前', time: '21:00' },
 ];
 
+type Repeat = 'daily' | 'weekdays' | 'interval' | 'asNeeded';
+
+const REPEATS: { value: Repeat; label: string }[] = [
+  { value: 'daily', label: '每天' },
+  { value: 'weekdays', label: '指定星期' },
+  { value: 'interval', label: '每隔幾天' },
+  { value: 'asNeeded', label: '需要時才吃' },
+];
+
+const COURSES = [3, 7, 14];
+
 export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   initial: Medicine;
   onSave: (medicine: Medicine) => void;
@@ -32,6 +44,12 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   const [stockText, setStockText] = useState(initial.stock?.toString() ?? '');
   const [perDoseText, setPerDoseText] = useState(initial.perDose?.toString() ?? '1');
   const [confirming, setConfirming] = useState(false);
+  const [repeat, setRepeat] = useState<Repeat>(
+    initial.asNeeded ? 'asNeeded' : initial.weekdays?.length ? 'weekdays' : initial.everyDays ? 'interval' : 'daily',
+  );
+  const [everyText, setEveryText] = useState(initial.everyDays?.toString() ?? '2');
+  const [startText, setStartText] = useState(initial.startDate ?? '');
+  const [endText, setEndText] = useState(initial.endDate ?? '');
   const set = (changes: Partial<Medicine>) => setMedicine((m) => ({ ...m, ...changes }));
 
   async function pickPhoto(fromCamera: boolean) {
@@ -52,15 +70,42 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   }
 
   function save() {
-    const entries = splitTimes(timesText);
+    const asNeeded = repeat === 'asNeeded';
+    const entries = asNeeded ? [] : splitTimes(timesText);
     const times = entries.map(parseTime);
     if (!medicine.name.trim()) return setError('請輸入藥品名稱。');
-    if (entries.length === 0 || times.includes(null)) return setError('請以 24 小時制輸入時間，例如 08:00, 20:00。');
+    if (!asNeeded && (entries.length === 0 || times.includes(null))) return setError('請以 24 小時制輸入時間，例如 08:00, 20:00。');
+    if (repeat === 'weekdays' && !medicine.weekdays?.length) return setError('請選擇星期幾要吃。');
+    const everyDays = Number(everyText);
+    if (repeat === 'interval' && !(Number.isInteger(everyDays) && everyDays >= 2 && everyDays <= 365)) return setError('間隔天數請輸入 2 到 365。');
+    const now = new Date();
+    // A date already saved keeps its year; a newly typed "12/20" means the next one.
+    const startDate = repeat === 'interval' ? (startText.trim() ? parseDate(startText, now) : dateKey(now)) : undefined;
+    if (startDate === null) return setError('開始日期請輸入像 12/20 的格式。');
+    const endDate = !asNeeded && endText.trim() ? parseDate(endText, now) : undefined;
+    if (endDate === null) return setError('結束日期請輸入像 12/20 的格式。');
+    if (startDate && endDate && endDate < startDate) return setError('結束日期不能早於開始日期。');
     const stock = stockText.trim() ? Number(stockText) : undefined;
     const perDose = Number(perDoseText || 1);
     if (stock !== undefined && !(stock >= 0 && stock <= 10000)) return setError('剩餘數量請輸入 0 以上的數字。');
     if (!(perDose > 0 && perDose <= 100)) return setError('每次用量請輸入大於 0 的數字。');
-    onSave({ ...medicine, name: medicine.name.trim(), times: [...new Set(times as string[])].sort(), stock, perDose });
+    onSave({
+      ...medicine,
+      name: medicine.name.trim(),
+      times: [...new Set(times as string[])].sort(),
+      weekdays: repeat === 'weekdays' ? medicine.weekdays : undefined,
+      everyDays: repeat === 'interval' ? everyDays : undefined,
+      startDate,
+      endDate,
+      asNeeded: asNeeded || undefined,
+      stock,
+      perDose,
+    });
+  }
+
+  function toggleWeekday(day: number) {
+    const days = medicine.weekdays ?? [];
+    set({ weekdays: days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort() });
   }
 
   return (
@@ -73,18 +118,52 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
         ))}
       </View>
       <TextInput mode="outlined" label="劑量（例如：1 顆）" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
-      <Text variant="titleMedium">什麼時候吃？（可複選）</Text>
+      <Text variant="titleMedium">哪幾天要吃？</Text>
       <View style={styles.row}>
-        {QUICK_TIMES.map(({ label, time }) => (
-          <ChoiceChip
-            key={time}
-            label={`${label} ${time}`}
-            selected={splitTimes(timesText).map(parseTime).includes(time)}
-            onPress={() => setTimesText((text) => toggleTime(text, time))}
-          />
+        {REPEATS.map(({ value, label }) => (
+          <ChoiceChip key={value} label={label} selected={repeat === value} onPress={() => setRepeat(value)} />
         ))}
       </View>
-      <TextInput mode="outlined" label="每天服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
+      {repeat === 'weekdays' && (
+        <View style={styles.row}>
+          {WEEK_ORDER.map((day) => (
+            <ChoiceChip key={day} label={`週${'日一二三四五六'[day]}`} selected={!!medicine.weekdays?.includes(day)} onPress={() => toggleWeekday(day)} />
+          ))}
+        </View>
+      )}
+      {repeat === 'interval' && (
+        <>
+          <TextInput mode="outlined" label="每幾天吃一次（2 就是隔天）" keyboardType="number-pad" value={everyText} onChangeText={setEveryText} />
+          <TextInput mode="outlined" label="從哪天開始（不填就是今天）" value={startText} onChangeText={setStartText} />
+        </>
+      )}
+      {repeat === 'asNeeded' ? (
+        <Text variant="bodyLarge">例如止痛藥：不會定時提醒，吃的時候在首頁按一下記錄。</Text>
+      ) : (
+        <>
+          <Text variant="titleMedium">什麼時候吃？（可複選）</Text>
+          <View style={styles.row}>
+            {QUICK_TIMES.map(({ label, time }) => (
+              <ChoiceChip
+                key={time}
+                label={`${label} ${time}`}
+                selected={splitTimes(timesText).map(parseTime).includes(time)}
+                onPress={() => setTimesText((text) => toggleTime(text, time))}
+              />
+            ))}
+          </View>
+          <TextInput mode="outlined" label="服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
+          <Text variant="titleMedium">要吃到什麼時候？</Text>
+          <View style={styles.row}>
+            <ChoiceChip label="一直吃" selected={!endText.trim()} onPress={() => setEndText('')} />
+            {COURSES.map((days) => {
+              const last = daysFromNow(new Date(), days - 1);
+              return <ChoiceChip key={days} label={`今天起 ${days} 天`} selected={endText === last} onPress={() => setEndText(last)} />;
+            })}
+          </View>
+          <TextInput mode="outlined" label="最後一天（可不填，例如 12/20）" value={endText} onChangeText={setEndText} />
+        </>
+      )}
       <Text variant="titleMedium">飯前還是飯後？</Text>
       <View style={styles.row}>
         {MEALS.map((meal) => (

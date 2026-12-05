@@ -10,6 +10,7 @@ import { buildCalendar } from '../src/lib/ics';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
 import { doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
+import type { Data } from '../src/lib/storage';
 import type { Medicine } from '../src/lib/types';
 
 const med: Medicine = {
@@ -168,8 +169,8 @@ test('water, visit dates and badges', () => {
 test('doses at the same time are grouped and recorded together', () => {
   const noon = new Date(2026, 11, 4, 12, 0);
   const other: Medicine = { ...med, id: 'b', times: ['08:00'], stock: 5, meal: '飯前' };
-  const start = { ...base, medicines: [{ ...med, meal: '飯後' as const }, other] };
-  const today = (data: typeof start) => dosesForDay(data.medicines, data.log, noon);
+  const start: Data = { ...base, medicines: [{ ...med, meal: '飯後' }, other] };
+  const today = (data: Data) => dosesForDay(data.medicines, data.log, noon);
   const groups = groupByTime(today(start));
   expect(groups.map((g) => [g.time, g.doses.length, g.status])).toEqual([['08:00', 2, 'due'], ['20:00', 1, 'upcoming']]);
   expect(mixedMeals(groups[0].doses)).toBe(true);

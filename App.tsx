@@ -204,38 +204,41 @@ export default function App() {
               {!data && !error && <Text variant="bodyLarge">載入中…</Text>}
             </View>
           )}
-          {data && editing && (
-            <Page>
-              <MedicineForm
-                initial={editing}
-                onSave={save}
-                onCancel={() => setEditing(null)}
-                onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
-              />
-            </Page>
-          )}
-          {data && TABS.filter((t) => visited.includes(t.key)).map(({ key }) => (
-            <Page key={key} hidden={!!editing || tab !== key}>
-              {key === 'Today' && (
-                <>
-                  {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
-                  <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
-                </>
-              )}
-              {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
-              {key === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
-              {key === 'Health' && (
-                <HealthScreen
-                  data={data}
-                  onAddRecord={(record) => { setData((d) => d && { ...d, measurements: [...d.measurements, record] }); setNotice({ text: '已儲存紀錄' }); }}
-                  onRemoveRecord={(id) => setData((d) => d && { ...d, measurements: d.measurements.filter((m) => m.id !== id) })}
-                  onProfile={(profile) => setData((d) => d && { ...d, profile })}
-                  onAppointments={(appointments) => setData((d) => d && { ...d, appointments })}
-                  onNotice={(text) => setNotice({ text })}
+          {/* Clips the page slide-in: on phones, overflow to the right widens the whole web page. */}
+          <View style={{ flex: 1, overflow: 'hidden' }}>
+            {data && editing && (
+              <Page>
+                <MedicineForm
+                  initial={editing}
+                  onSave={save}
+                  onCancel={() => setEditing(null)}
+                  onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
                 />
-              )}
-            </Page>
-          ))}
+              </Page>
+            )}
+            {data && TABS.filter((t) => visited.includes(t.key)).map(({ key }) => (
+              <Page key={key} hidden={!!editing || tab !== key}>
+                {key === 'Today' && (
+                  <>
+                    {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
+                    <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                  </>
+                )}
+                {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
+                {key === 'Search' && <SearchScreen onAdd={(prefill) => setEditing(blank(prefill))} />}
+                {key === 'Health' && (
+                  <HealthScreen
+                    data={data}
+                    onAddRecord={(record) => { setData((d) => d && { ...d, measurements: [...d.measurements, record] }); setNotice({ text: '已儲存紀錄' }); }}
+                    onRemoveRecord={(id) => setData((d) => d && { ...d, measurements: d.measurements.filter((m) => m.id !== id) })}
+                    onProfile={(profile) => setData((d) => d && { ...d, profile })}
+                    onAppointments={(appointments) => setData((d) => d && { ...d, appointments })}
+                    onNotice={(text) => setNotice({ text })}
+                  />
+                )}
+              </Page>
+            ))}
+          </View>
           {data && showSettings && (
             <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
           )}

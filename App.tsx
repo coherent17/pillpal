@@ -221,12 +221,14 @@ export default function App() {
               <Page key={key} hidden={!!editing || tab !== key}>
                 {key === 'Today' && (
                   <>
-                    {!allowed && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
+                    {!allowed && !settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                     {settings.easy ? (
                       <EasyTodayScreen data={data} now={now} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                     ) : (
                       <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onToggle={toggle} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                     )}
+                    {/* In easy mode this goes last, leaving the top of the screen to the medicine. */}
+                    {!allowed && settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                   </>
                 )}
                 {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}

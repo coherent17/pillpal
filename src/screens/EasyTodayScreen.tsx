@@ -2,6 +2,7 @@ import { useRef, type ComponentProps } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { Button, Card, Text, useTheme } from 'react-native-paper';
 
+import { AsNeeded } from '../components/AsNeeded';
 import { DoseRows } from '../components/DoseRows';
 import { EmptyState } from '../components/EmptyState';
 import { MascotFigure } from '../components/Mascot';
@@ -107,7 +108,7 @@ export function EasyTodayScreen({ data, now, onMark, onAdd, onNotice }: {
     }
   }
 
-  if (doses.length === 0) {
+  if (medicines.length === 0) {
     return <EmptyState icon="pill" title={`${greeting(now)}！`} message="先新增一種藥，我們就會幫您記得吃藥時間。" action="新增第一種藥" onAction={onAdd} />;
   }
 
@@ -125,10 +126,14 @@ export function EasyTodayScreen({ data, now, onMark, onAdd, onNotice }: {
         <Card mode="contained" style={{ backgroundColor: '#e2f1e5' }}>
           <Card.Content style={{ alignItems: 'center', gap: 12 }}>
             <MascotFigure mood="happy" width={140} />
-            <Text variant="headlineLarge" style={{ color: SUCCESS, textAlign: 'center', fontWeight: '700' }}>今天的藥都吃完了</Text>
+            <Text variant="headlineLarge" style={{ color: SUCCESS, textAlign: 'center', fontWeight: '700' }}>
+              {doses.length ? '今天的藥都吃完了' : '今天沒有要定時吃的藥'}
+            </Text>
           </Card.Content>
         </Card>
       )}
+
+      <AsNeeded large medicines={medicines} log={log} now={now} onMark={onMark} />
 
       {previous.length > 0 && (
         <HugeButton mode="text" icon="undo" onPress={() => onMark(previous.map((d) => d.key), false)}>

@@ -8,6 +8,7 @@ export function serializeBackup(data: Data): string {
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
+const isDate = (value: unknown): value is string => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
 function toMedicine(raw: any): Medicine {
@@ -28,6 +29,11 @@ function toMedicine(raw: any): Medicine {
     id, name, dose, times, color, shape, notes,
     ...(portable ? { photoUri } : {}),
     ...(MEALS.includes(raw.meal) ? { meal: raw.meal } : {}),
+    ...(Array.isArray(raw.weekdays) && raw.weekdays.length && raw.weekdays.every((d: unknown) => [0, 1, 2, 3, 4, 5, 6].includes(d as number)) ? { weekdays: raw.weekdays } : {}),
+    ...(Number.isInteger(raw.everyDays) && raw.everyDays > 1 && raw.everyDays <= 365 ? { everyDays: raw.everyDays } : {}),
+    ...(isDate(raw.startDate) ? { startDate: raw.startDate } : {}),
+    ...(isDate(raw.endDate) ? { endDate: raw.endDate } : {}),
+    ...(raw.asNeeded === true ? { asNeeded: true } : {}),
     ...(isCount(raw.stock) ? { stock: raw.stock } : {}),
     ...(isCount(raw.perDose) && raw.perDose > 0 ? { perDose: raw.perDose } : {}),
   };

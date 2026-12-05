@@ -32,7 +32,7 @@ export async function syncReminders(medicines: Medicine[], _appointments: Appoin
   const check = () => {
     const now = new Date();
     const current = now.getHours() * 60 + now.getMinutes();
-    for (const { time, title, body } of reminderSlots(medicines)) {
+    for (const { time, title, body } of reminderSlots(medicines, now)) {
       const late = current - minutesOfDay(time);
       const key = `${dateKey(now)}|${time}|${body}`;
       // Background tabs are throttled, so allow a few minutes of delay.

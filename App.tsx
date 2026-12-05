@@ -16,7 +16,7 @@ import { streak } from './src/lib/garden';
 import { successFeedback } from './src/lib/haptics';
 import { addWater } from './src/lib/daily';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
-import { dosesForDay, pruneLog } from './src/lib/schedule';
+import { dateKey, dosesForDay, pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
 import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
@@ -108,9 +108,11 @@ export default function App() {
 
   const medicines = data?.medicines;
   const appointments = data?.appointments;
+  const today = dateKey(now);
   useEffect(() => {
+    // Also runs each new day, to schedule further ahead for medicines that are not daily.
     if (medicines && appointments && allowed) syncReminders(medicines, appointments).catch(() => setError('無法設定提醒。'));
-  }, [medicines, appointments, allowed]);
+  }, [medicines, appointments, allowed, today]);
 
   async function turnOnReminders() {
     try {
@@ -166,7 +168,9 @@ export default function App() {
       successFeedback();
       const after = setDoses(data, changed, true, time);
       const medicines = changed.flatMap((key) => data.medicines.filter((m) => m.id === key.split('|')[1]));
-      const allDone = dosesForDay(after.medicines, after.log, time).every((d) => d.status === 'taken');
+      const scheduled = dosesForDay(after.medicines, after.log, time);
+      // An as-needed medicine does not finish the day's schedule.
+      const allDone = scheduled.some((d) => changed.includes(d.key)) && scheduled.every((d) => d.status === 'taken');
       if (allDone) setBurst((n) => n + 1);
       if (medicines.length && settings.celebrate && !reducedMotion) setMeal({ medicines, allDone, days: streak(after.log, time) });
     }

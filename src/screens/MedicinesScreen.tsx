@@ -6,7 +6,8 @@ import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
 import { BigButton, ChoiceChip, PillSummary, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
-import { daysLeft } from '../lib/doses';
+import { stockText } from '../lib/doses';
+import { describeSchedule } from '../lib/schedule';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS } from '../lib/zh';
 
@@ -43,9 +44,10 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
             <Card.Content style={[styles.stack, { paddingTop: 12 }]}>
               <PillSummary medicine={m} title={m.name} />
               <View style={styles.row}>
+                <Chip icon="calendar">{describeSchedule(m, new Date())}</Chip>
                 {m.times.map((time) => <Chip key={time} icon="clock-outline">{time}</Chip>)}
               </View>
-              {m.stock !== undefined && <Text variant="titleMedium">剩 {m.stock}，約可吃 {daysLeft(m)} 天</Text>}
+              {m.stock !== undefined && <Text variant="titleMedium">{stockText(m)}</Text>}
               {!!m.notes && <Text variant="bodyLarge" numberOfLines={2}>{m.notes}</Text>}
               <Text variant="labelLarge">點一下可編輯</Text>
             </Card.Content>

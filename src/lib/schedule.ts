@@ -25,6 +25,49 @@ export function minutesOfDay(time: string): number {
   return hour * 60 + minute;
 }
 
+const dayNumber = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+};
+
+export const hasEnded = (m: Medicine, date: Date) => !!m.endDate && dateKey(date) > m.endDate;
+
+/** Whether the medicine has scheduled doses on this date. */
+export function isDueOn(m: Medicine, date: Date): boolean {
+  const key = dateKey(date);
+  if (m.asNeeded || hasEnded(m, date) || (m.startDate && key < m.startDate)) return false;
+  if (m.weekdays?.length && !m.weekdays.includes(date.getDay())) return false;
+  if (m.everyDays && m.everyDays > 1 && m.startDate) return (dayNumber(key) - dayNumber(m.startDate)) % m.everyDays === 0;
+  return true;
+}
+
+/** The order weekdays are listed in: Monday first, as on Taiwanese calendars. */
+export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+const shortDate = (key: string) => key.slice(5).split('-').map(Number).join('/');
+
+/** Which days a medicine is taken, in words. */
+export function describeSchedule(m: Medicine, now: Date): string {
+  if (m.asNeeded) return '需要時才吃';
+  if (hasEnded(m, now)) return `已於 ${shortDate(m.endDate!)} 結束`;
+  const days = m.weekdays?.length
+    ? `每週${WEEK_ORDER.filter((d) => m.weekdays!.includes(d)).map((d) => WEEKDAYS[d]).join('、')}`
+    : m.everyDays && m.everyDays > 1 ? `每 ${m.everyDays} 天` : '每天';
+  return [
+    days,
+    m.startDate && m.startDate > dateKey(now) ? `${shortDate(m.startDate)} 開始` : '',
+    m.endDate ? `吃到 ${shortDate(m.endDate)}` : '',
+  ].filter(Boolean).join('，');
+}
+
+/** Times an as-needed medicine was recorded on this date, earliest first. */
+export function takenAsNeeded(medicineId: string, log: DoseLog, now: Date): { key: string; time: string }[] {
+  const prefix = `${dateKey(now)}|${medicineId}|`;
+  return Object.keys(log).filter((key) => key.startsWith(prefix)).sort().map((key) => ({ key, time: key.slice(prefix.length) }));
+}
+
+export const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
 export interface Dose {
   key: string;
   medicine: Medicine;
@@ -35,6 +78,7 @@ export interface Dose {
 export function dosesForDay(medicines: Medicine[], log: DoseLog, now: Date): Dose[] {
   const current = now.getHours() * 60 + now.getMinutes();
   return medicines
+    .filter((medicine) => isDueOn(medicine, now))
     .flatMap((medicine) =>
       medicine.times.map((time): Dose => {
         const key = doseKey(now, medicine.id, time);
@@ -82,14 +126,19 @@ export interface ReminderSlot {
   body: string;
 }
 
-/** One reminder for each time of day, listing every medicine due then. */
-export function reminderSlots(medicines: Medicine[]): ReminderSlot[] {
-  return groupByTime(dosesForDay(medicines, {}, new Date())).map(({ time, doses }) => ({
-    time,
-    title: doses.length > 1 ? `該吃藥了 💊（${doses.length} 種）` : '該吃藥了 💊',
+/** The wording of one reminder covering these medicines. */
+export function reminderText(medicines: Medicine[]): { title: string; body: string } {
+  return {
+    title: medicines.length > 1 ? `該吃藥了 💊（${medicines.length} 種）` : '該吃藥了 💊',
     // Meal timing is listed per medicine, since a group can mix before and after meals.
-    body: doses.map(({ medicine: m }) => [m.name, m.dose, m.meal].filter(Boolean).join(' ')).join('、'),
-  }));
+    body: medicines.map((m) => [m.name, m.dose, m.meal].filter(Boolean).join(' ')).join('、'),
+  };
+}
+
+/** One reminder for each time on this date, listing every medicine due then. */
+export function reminderSlots(medicines: Medicine[], date = new Date()): ReminderSlot[] {
+  return groupByTime(dosesForDay(medicines, {}, date))
+    .map(({ time, doses }) => ({ time, ...reminderText(doses.map((d) => d.medicine)) }));
 }
 
 /** True when doses still to be taken include both before-meal and after-meal medicines. */

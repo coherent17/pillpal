@@ -1,4 +1,6 @@
 // Marking doses and keeping track of how many pills are left.
+import { daysUntil } from './daily';
+import { hasEnded } from './schedule';
 import type { Data } from './storage';
 import type { Medicine } from './types';
 
@@ -25,14 +27,24 @@ export function flipDose(data: Data, key: string, now: Date): Data {
 export const setDoses = (data: Data, keys: string[], taken: boolean, now: Date): Data =>
   keys.reduce((d, key) => (!!d.log[key] === taken ? d : flipDose(d, key, now)), data);
 
-/** Whole days the remaining pills will last, or null if the user does not track them. */
+/** Whole days the remaining pills will last, or null if that cannot be worked out. */
 export function daysLeft(m: Medicine): number | null {
-  const daily = perDose(m) * m.times.length;
-  return m.stock === undefined || daily <= 0 ? null : Math.floor(m.stock / daily);
+  const share = m.weekdays?.length ? m.weekdays.length / 7 : 1 / (m.everyDays || 1);
+  const daily = m.asNeeded ? 0 : perDose(m) * m.times.length * share;
+  return m.stock === undefined || daily <= 0 ? null : Math.floor(m.stock / daily + 1e-9);
 }
 
-export const runningLow = (medicines: Medicine[]) =>
+export const runningLow = (medicines: Medicine[], now = new Date()) =>
   medicines.filter((m) => {
+    if (m.stock === undefined || hasEnded(m, now)) return false;
+    if (m.asNeeded) return m.stock <= perDose(m) * 3;
     const days = daysLeft(m);
-    return days !== null && days <= 7;
+    if (days === null || days > 7) return false;
+    // No refill is needed when the course finishes before the pills do.
+    return !m.endDate || days <= daysUntil(m.endDate, now);
   });
+
+export const stockText = (m: Medicine) => {
+  const days = daysLeft(m);
+  return days === null ? `剩 ${m.stock}` : `剩 ${m.stock}（約 ${days} 天）`;
+};

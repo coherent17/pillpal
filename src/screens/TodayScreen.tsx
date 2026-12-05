@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Animated, View } from 'react-native';
 import { Card, Text, useTheme } from 'react-native-paper';
 
+import { AsNeeded } from '../components/AsNeeded';
 import { DoseRows } from '../components/DoseRows';
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
@@ -19,7 +20,7 @@ import { dateKey, dosesForDay, formatDay, greeting, groupByTime, nextStep, perio
 import type { Outfit } from '../lib/badges';
 import { moodFor } from '../lib/cheer';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
-import { daysLeft, runningLow } from '../lib/doses';
+import { runningLow, stockText } from '../lib/doses';
 import { useGlide, useLoop } from '../lib/useMotion';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
@@ -190,7 +191,7 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAd
     }
   }
 
-  if (doses.length === 0) {
+  if (medicines.length === 0) {
     return <EmptyState icon="pill" title={`${greeting(now)}！`} message="先新增一種藥，我們就會幫您記得吃藥時間。" action="新增第一種藥" onAction={onAdd} />;
   }
 
@@ -214,7 +215,7 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAd
             <Ring done={taken} total={doses.length} />
           </View>
           <Mascot mood={moodFor(doses, now)} outfit={outfit} />
-          <Text variant="titleLarge" style={{ color: '#fff' }}>{nextStep(doses, now)}</Text>
+          <Text variant="titleLarge" style={{ color: '#fff' }}>{nextStep(doses, now) || '今天沒有排定時間的藥'}</Text>
           <View style={styles.row}>
             <BigButton mode="contained" buttonColor="#ffffff" textColor="#004d4f" icon="volume-high" onPress={() => speak(spokenToday(data, now))}>唸給我聽</BigButton>
             <BigButton mode="contained" buttonColor="#ffffff" textColor="#004d4f" icon="share-variant" onPress={tellFamily}>告訴家人</BigButton>
@@ -233,7 +234,7 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAd
         <Card mode="contained" style={{ backgroundColor: '#ffe9bd' }}>
           <Card.Content style={{ gap: 6 }}>
             <Text variant="titleLarge">💊 藥快吃完了</Text>
-            {low.map((m) => <Text key={m.id} variant="bodyLarge">{m.name}：剩 {m.stock}（約 {daysLeft(m)} 天）</Text>)}
+            {low.map((m) => <Text key={m.id} variant="bodyLarge">{m.name}：{stockText(m)}</Text>)}
             <Text variant="bodyMedium">請記得回診或領藥。</Text>
           </Card.Content>
         </Card>
@@ -274,6 +275,7 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAd
           </FadeIn>
         );
       })}
+      <AsNeeded medicines={medicines} log={log} now={now} onMark={onMark} />
       <WaterCard cups={data.water[dateKey(now)] ?? 0} onChange={onWater} />
       <Garden log={log} now={now} />
       <Achievements data={data} now={now} outfit={outfit} onOutfit={onOutfit} />

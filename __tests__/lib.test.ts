@@ -3,12 +3,13 @@ import { cheer, moodFor } from '../src/lib/cheer';
 import { growth, streak } from '../src/lib/garden';
 import { badges } from '../src/lib/badges';
 import { addWater, countdown, parseDate } from '../src/lib/daily';
-import { daysLeft, flipDose, setDoses } from '../src/lib/doses';
+import { daysLeft, flipDose, runningLow, setDoses } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { buildCalendar } from '../src/lib/ics';
+import { planReminders } from '../src/lib/plan';
 import { buildSearch, chunkText, cleanTerm, toDrugInfo, toPoints } from '../src/lib/openfda';
-import { doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, reminderSlots, toggleTime, weekHistory } from '../src/lib/schedule';
+import { describeSchedule, isDueOn, doseKey, dosesForDay, focusGroup, groupByTime, lastBatch, mixedMeals, nextStep, parseTime, periodOf, pruneLog, reminderSlots, toggleTime, weekHistory } from '../src/lib/schedule';
 import { categoryLabel, indicationPoints, ingredientNames, searchByLook, searchByName, searchBySymptom, type TwDrug } from '../src/lib/twdrugs';
 import type { Data } from '../src/lib/storage';
 import type { Medicine } from '../src/lib/types';
@@ -192,4 +193,45 @@ test('medicines at the same time share one reminder', () => {
   expect(slots.map((s) => s.time)).toEqual(['08:00', '20:00']);
   expect(slots[0]).toMatchObject({ title: '該吃藥了 💊（2 種）', body: 'A 1 顆、B 飯前' });
   expect(slots[1]).toMatchObject({ title: '該吃藥了 💊', body: 'A 1 顆' });
+});
+
+test('medicines can be due on some days only', () => {
+  const friday = new Date(2026, 11, 4, 9, 0);
+  const weekly: Medicine = { ...med, weekdays: [1, 5] };
+  const alternate: Medicine = { ...med, everyDays: 2, startDate: '2026-12-03' };
+  const course: Medicine = { ...med, endDate: '2026-12-04' };
+  expect(isDueOn(weekly, friday)).toBe(true);
+  expect(isDueOn(weekly, new Date(2026, 11, 5))).toBe(false);
+  expect(isDueOn(alternate, friday)).toBe(false);
+  expect(isDueOn(alternate, new Date(2027, 0, 2))).toBe(true);
+  expect(isDueOn(course, friday)).toBe(true);
+  expect(isDueOn(course, new Date(2026, 11, 5))).toBe(false);
+  expect(dosesForDay([{ ...med, asNeeded: true, times: [] }, alternate], {}, friday)).toEqual([]);
+  expect(describeSchedule(weekly, friday)).toBe('每週一、五');
+  expect(describeSchedule(course, friday)).toBe('每天，吃到 12/4');
+  expect(daysLeft({ ...med, times: ['08:00'], weekdays: [1], stock: 2 })).toBe(14);
+  expect(runningLow([{ ...med, stock: 6, endDate: '2026-12-05' }], friday)).toEqual([]);
+});
+
+test('reminders repeat where possible and are otherwise dated', () => {
+  const now = new Date(2026, 11, 4, 9, 0);
+  const daily: Medicine = { ...med, times: ['08:00'] };
+  expect(planReminders([daily], now).map((p) => p.when)).toEqual([{ kind: 'daily' }]);
+  const weekly: Medicine = { ...med, id: 'w', name: 'W', times: ['08:00'], weekdays: [1] };
+  const plan = planReminders([daily, weekly], now);
+  expect(plan).toHaveLength(7);
+  expect(plan.filter((p) => p.body.includes('W')).map((p) => p.when)).toEqual([{ kind: 'weekly', weekday: 1 }]);
+  const course: Medicine = { ...med, times: ['08:00', '20:00'], endDate: '2026-12-05' };
+  expect(planReminders([course], now).map((p) => `${(p.when as { date: string }).date} ${p.time}`))
+    .toEqual(['2026-12-04 20:00', '2026-12-05 08:00', '2026-12-05 20:00']);
+  const endless = planReminders([{ ...med, everyDays: 2, startDate: '2026-12-04' }], now);
+  expect(endless[endless.length - 1].title).toContain('請打開');
+  expect(planReminders([{ ...med, everyDays: 2, startDate: '2026-12-04' }], now, 10).length).toBeLessThanOrEqual(10);
+});
+
+test('the calendar follows weekdays and course length', () => {
+  const ics = buildCalendar([{ ...med, times: ['08:00'], weekdays: [1], endDate: '2026-12-31' }, { ...med, asNeeded: true, times: [] }], new Date(2026, 11, 4));
+  expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+  expect(ics).toContain('DTSTART:20261207T080000');
+  expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959');
 });

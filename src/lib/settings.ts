@@ -7,6 +7,8 @@ export type TextSize = keyof typeof TEXT_SIZES;
 export interface Settings {
   /** A home page with one dose at a time and very large buttons. */
   easy: boolean;
+  /** A second reminder when a dose has not been marked half an hour later. */
+  followUp: boolean;
   textSize: TextSize;
   highContrast: boolean;
   /** The animation shown after taking a dose. */
@@ -15,4 +17,4 @@ export interface Settings {
   outfit: Outfit;
 }
 
-export const DEFAULT_SETTINGS: Settings = { easy: false, textSize: 'normal', highContrast: false, celebrate: true, outfit: 'none' };
+export const DEFAULT_SETTINGS: Settings = { easy: false, followUp: true, textSize: 'normal', highContrast: false, celebrate: true, outfit: 'none' };

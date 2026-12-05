@@ -109,10 +109,13 @@ export default function App() {
   const medicines = data?.medicines;
   const appointments = data?.appointments;
   const today = dateKey(now);
+  const log = data?.log;
   useEffect(() => {
-    // Also runs each new day, to schedule further ahead for medicines that are not daily.
-    if (medicines && appointments && allowed) syncReminders(medicines, appointments).catch(() => setError('無法設定提醒。'));
-  }, [medicines, appointments, allowed, today]);
+    // Runs again when a dose is marked, to drop its follow-up, and each new day to schedule further ahead.
+    if (medicines && appointments && log && allowed) {
+      syncReminders(medicines, appointments, log, settings.followUp).catch(() => setError('無法設定提醒。'));
+    }
+  }, [medicines, appointments, log, settings.followUp, allowed, today]);
 
   async function turnOnReminders() {
     try {

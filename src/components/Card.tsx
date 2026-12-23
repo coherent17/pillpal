@@ -1,18 +1,37 @@
-import type { ComponentProps } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { Card as PaperCard, useTheme } from 'react-native-paper';
+import type { ReactNode } from 'react';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useTheme } from 'react-native-paper';
 
-type Props = Omit<ComponentProps<typeof PaperCard>, 'style' | 'mode'> & {
-  mode?: 'elevated' | 'outlined' | 'contained';
+interface Props {
+  children: ReactNode;
+  /** "outlined" is a white panel with a fine border, "contained" a tinted one without. */
+  mode?: 'outlined' | 'contained';
   style?: StyleProp<ViewStyle>;
-};
-
-function CardBase({ style, mode = 'outlined', ...props }: Props) {
-  const { colors } = useTheme();
-  // Flat, with a fine outline instead of a shadow.
-  const look = StyleSheet.flatten([{ backgroundColor: colors.surface, borderColor: colors.outlineVariant, borderRadius: 16 }, style]);
-  return <PaperCard {...(props as ComponentProps<typeof PaperCard>)} mode={mode as 'outlined'} style={look} />;
+  onPress?: () => void;
+  accessibilityLabel?: string;
 }
 
-/** The app's panel: the Paper card, restyled so every screen looks the same. */
-export const Card = Object.assign(CardBase, { Content: PaperCard.Content });
+function CardBase({ children, mode = 'outlined', style, onPress, accessibilityLabel }: Props) {
+  const { colors } = useTheme();
+  const look: ViewStyle = {
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: mode === 'contained' ? colors.surfaceVariant : colors.surface,
+    borderWidth: mode === 'outlined' ? 1 : 0,
+    borderColor: colors.outlineVariant,
+  };
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => [look, style, pressed && { opacity: 0.85 }]}>
+      {children}
+    </Pressable>
+  ) : (
+    <View accessibilityLabel={accessibilityLabel} style={[look, style]}>{children}</View>
+  );
+}
+
+function Content({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ padding: 16 }, style]}>{children}</View>;
+}
+
+/** The app's panel, drawn flat so every screen looks the same. */
+export const Card = Object.assign(CardBase, { Content });

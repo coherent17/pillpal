@@ -1,23 +1,23 @@
-# PillPal 💊
+<p align="center"><img src="docs/banner.png" alt="PillPal 吃藥提醒: simple, friendly medicine reminders"></p>
 
 A simple, friendly medicine reminder. It runs in the browser and on Android and iPhone, and the interface is in Traditional Chinese (Taiwan).
 
 **[Open the web app →](https://coherent17.github.io/pillpal/)** · **[Download for phones →](https://github.com/coherent17/pillpal/releases/latest)**
 
-> **Status:** early version, not yet verified on real devices. PillPal is not a medical device and does not give medical advice. See the [disclaimer](#disclaimer).
+> **Status:** early version. PillPal is not a medical device and does not give medical advice. See the [disclaimer](#disclaimer).
 
 | Today | Medicines taken together | Easy mode |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/today.png" width="250" alt="Home page with today's progress and a mascot saying a medicine is waiting"> | <img src="docs/screenshots/together.png" width="250" alt="Three medicines due at 08:00 in one card with a take-all button"> | <img src="docs/screenshots/easy.png" width="250" alt="Easy mode with very large text and one big green button"> |
+| <img src="docs/screenshots/today.png" width="250" alt="Home page with today's progress, a clinic visit and the first dose of the day"> | <img src="docs/screenshots/together.png" width="250" alt="Three medicines due at 08:00 in one card with a take-all button"> | <img src="docs/screenshots/easy.png" width="250" alt="Easy mode with very large text and one big green button"> |
 
-| My medicines | Drug search | Health records | Rewards |
+| My medicines | Drug search | Health records | Emergency card |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/medicines.png" width="190" alt="Medicine list with colors, shapes, schedules and remaining pills"> | <img src="docs/screenshots/search.png" width="190" alt="Search by name, symptom, appearance or side effect"> | <img src="docs/screenshots/health.png" width="190" alt="Blood pressure, blood sugar and weight records"> | <img src="docs/screenshots/garden.png" width="190" alt="A flower that grows with recorded doses, and badges"> |
+| <img src="docs/screenshots/medicines.png" width="190" alt="Medicine list with colors, shapes, schedules and remaining pills"> | <img src="docs/screenshots/search.png" width="190" alt="Search by name, symptom, appearance or side effect"> | <img src="docs/screenshots/health.png" width="190" alt="Blood pressure, blood sugar and weight records"> | <img src="docs/screenshots/card.png" width="190" alt="Emergency card listing current medicines"> |
 
 ## What it does
 
 ### Remembering medicines
-- A checklist for today with large text and buttons, and an undo for wrong taps
+- A checklist for today with large text and buttons, a progress ring, a day streak, and an undo for wrong taps
 - Medicines due at the same time share one card, one "全部吃了" (took them all) button and one reminder, with a warning when before-meal and after-meal medicines are mixed
 - Every day, chosen weekdays, every few days, courses with a last day, or only when needed
 - A second reminder if a dose is still unmarked after 30 minutes
@@ -33,9 +33,8 @@ A simple, friendly medicine reminder. It runs in the browser and on Android and 
 - Search Taiwan's licensed drugs by Chinese or English name, symptom, or appearance (color, shape, imprint)
 - Side effects from US drug labels, with machine translation into Chinese inside the app
 
-### Health and encouragement
-- Blood pressure, blood sugar and weight records, clinic visit countdowns, and an emergency medication card
-- A mascot, a flower that grows, badges with outfits, a water tracker and a breathing exercise
+### Health records
+- Blood pressure, blood sugar and weight records with a trend chart, clinic visit countdowns, and an emergency card listing current medicines
 
 ## Install
 
@@ -46,7 +45,7 @@ A simple, friendly medicine reminder. It runs in the browser and on Android and 
 | Android | Download `pillpal.apk` from [Releases](https://github.com/coherent17/pillpal/releases/latest) and allow the installation. It is a test build, not from Google Play. A step-by-step guide in Chinese to share with family: [docs/install-android.md](docs/install-android.md) |
 | iPhone app (advanced) | `pillpal-unsigned.ipa` has to be sideloaded with your own Apple ID (for example with AltStore or Sideloadly). With a free account, repeat every 7 days |
 
-The web app updates itself; close and reopen it. The phone downloads change only with a new release, so they can be behind the web app.
+The web app updates itself: close and reopen it, or tap "立即更新" when it offers. On Android, the app checks for a newer release and can download and install it from a notice on the home page. The phone downloads change only with a new release, so they can be behind the web app.
 
 ### Reminders differ by platform
 

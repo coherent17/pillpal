@@ -161,6 +161,12 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
         ))}
       </View>
       <TextInput mode="outlined" label="劑量（例如：1 顆）" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
+      <Text variant="titleMedium">飯前還是飯後？</Text>
+      <View style={styles.row}>
+        {MEALS.map((meal) => (
+          <ChoiceChip key={meal} label={meal} selected={medicine.meal === meal} onPress={() => set({ meal: medicine.meal === meal ? undefined : meal })} />
+        ))}
+      </View>
           </>
         )}
         {tab === 'look' && (
@@ -219,6 +225,14 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
             ))}
           </View>
           <TextInput mode="outlined" label="服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
+        </>
+      )}
+          </>
+        )}
+        {tab === 'more' && (
+          <>
+            {repeat !== 'asNeeded' && (
+              <>
           <Text variant="titleMedium">要吃到什麼時候？</Text>
           <View style={styles.row}>
             <ChoiceChip label="一直吃" selected={!endText.trim()} onPress={() => setEndText('')} />
@@ -228,18 +242,8 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
             })}
           </View>
           <TextInput mode="outlined" label="最後一天（可不填，例如 12/20）" value={endText} onChangeText={setEndText} />
-        </>
-      )}
-      <Text variant="titleMedium">飯前還是飯後？</Text>
-      <View style={styles.row}>
-        {MEALS.map((meal) => (
-          <ChoiceChip key={meal} label={meal} selected={medicine.meal === meal} onPress={() => set({ meal: medicine.meal === meal ? undefined : meal })} />
-        ))}
-      </View>
-          </>
-        )}
-        {tab === 'more' && (
-          <>
+              </>
+            )}
       <Text variant="titleMedium">剩幾顆？（填了會提醒您領藥）</Text>
       <TextInput mode="outlined" label="目前剩餘數量（可不填）" keyboardType="decimal-pad" value={stockText} onChangeText={setStockText} />
       <TextInput mode="outlined" label="每次用掉幾顆" keyboardType="decimal-pad" value={perDoseText} onChangeText={setPerDoseText} />

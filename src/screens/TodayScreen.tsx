@@ -124,14 +124,12 @@ export function TodayScreen({ data, now, onMark, onAdd, onNotice }: {
 
       {visit && (
         <Notice icon="hospital-building" tone="info">
-          <Text variant="titleMedium">{visit.title}：{countdown(visit.date, now)}</Text>
-          <Text variant="bodyMedium">{visit.date}，記得帶健保卡和藥袋。</Text>
+          <Text variant="titleSmall">{visit.title}：{countdown(visit.date, now)}（{visit.date.slice(5).replace('-', '/')}），記得帶健保卡和藥袋</Text>
         </Notice>
       )}
       {low.length > 0 && (
         <Notice icon="package-variant" tone="warn">
-          <Text variant="titleMedium">藥快吃完了，請記得回診或領藥</Text>
-          {low.map((m) => <Text key={m.id} variant="bodyMedium">{m.name}：{stockText(m)}</Text>)}
+          <Text variant="titleSmall">藥快吃完了，請記得領藥：{low.map((m) => `${m.name} ${stockText(m)}`).join('、')}</Text>
         </Notice>
       )}
 

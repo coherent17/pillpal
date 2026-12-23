@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
+import { IconButton, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Appointments } from '../components/Appointments';
 import { WeekChart } from '../components/WeekChart';
@@ -94,12 +94,19 @@ function Records({ records, onAdd, onRemove }: {
           <Text variant="titleLarge">趨勢</Text>
           <TrendChart records={mine} />
           {mine.slice(0, 10).map((r) => (
-            <View key={r.id} style={{ gap: 4 }}>
-              <Text variant="titleMedium">{describeMeasurement(r)}</Text>
-              <Text variant="bodyMedium">{new Date(r.at).toLocaleString('zh-TW')}</Text>
-              <BigButton mode="text" textColor={colors.error} onPress={() => (confirming === r.id ? onRemove(r.id) : setConfirming(r.id))}>
-                {confirming === r.id ? '再按一次即刪除' : '刪除'}
-              </BigButton>
+            <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderColor: colors.outlineVariant, paddingTop: 6 }}>
+              <View style={{ flex: 1 }}>
+                <Text variant="titleMedium" style={{ fontVariant: ['tabular-nums'] }}>{describeMeasurement(r)}</Text>
+                <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+                  {new Date(r.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </Text>
+              </View>
+              <IconButton
+                icon={confirming === r.id ? 'delete-alert' : 'delete-outline'}
+                iconColor={colors.error}
+                accessibilityLabel={confirming === r.id ? '再按一次即刪除' : '刪除'}
+                onPress={() => (confirming === r.id ? onRemove(r.id) : setConfirming(r.id))}
+              />
             </View>
           ))}
           <Text variant="bodyMedium">數值是否正常因人而異，請與您的醫師討論。</Text>

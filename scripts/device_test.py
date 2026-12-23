@@ -24,7 +24,9 @@ def check(name, passed, detail=""):
 def run():
     adb("root")
     adb("wait-for-device")
-    time.sleep(5)
+    # Let the freshly started emulator settle, and clear any "not responding" pop-up of its own.
+    time.sleep(40)
+    screen()
     # Still pictures let the screen reader work, and local time near 10:00 avoids midnight.
     for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
         shell(f"settings put global {scale} 0")

@@ -122,13 +122,17 @@ def background():
 
 
 def add_medicine(name, at, first=False):
-    if first:
-        tap("新增第一種藥")
-    else:
-        tap("我的藥")
-        swipe(False)
-        swipe(False)
-        tap("新增藥品")
+    for attempt in range(3):
+        if first:
+            tap("新增第一種藥")
+        else:
+            tap("我的藥")
+            swipe(False)
+            swipe(False)
+            tap("新增藥品")
+        # A system pop-up on a slow emulator can swallow the tap, so make sure the form really opened.
+        if any(cls.endswith("EditText") for _, cls, _ in screen()):
+            break
     fill(lambda label: True, name)  # the name is the first field
     fill(lambda label: re.search(r"\d\d:\d\d", label) and "例如" not in label, at)
     tap("儲存")

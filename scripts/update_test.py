@@ -32,6 +32,8 @@ def focus():
 def run():
     adb("root")
     adb("wait-for-device")
+    time.sleep(40)
+    screen()
     for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
         shell(f"settings put global {scale} 0")
     adb("install", "stale.apk", check=True)

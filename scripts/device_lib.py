@@ -42,8 +42,13 @@ def screen():
     raise RuntimeError("could not read the screen")
 
 
+def plain(text):
+    """Icon glyphs live in a private-use range that GitHub's log writer cannot encode, so they are dropped."""
+    return "".join(c for c in text if not (0xD800 <= ord(c) <= 0xF8FF or ord(c) > 0xFFFF))
+
+
 def visible():
-    return " | ".join(label for label, _, _ in screen() if label)[:900]
+    return plain(" | ".join(label for label, _, _ in screen() if label))[:900]
 
 
 def swipe(up=True):
@@ -117,14 +122,20 @@ def background():
 
 
 def add_medicine(name, at, first=False):
-    if first:
-        tap("新增第一種藥")
-    else:
-        tap("我的藥")
-        swipe(False)
-        swipe(False)
-        tap("新增藥品")
+    for attempt in range(3):
+        if first:
+            tap("新增第一種藥")
+        else:
+            tap("我的藥")
+            swipe(False)
+            swipe(False)
+            tap("新增藥品")
+        # A system pop-up on a slow emulator can swallow the tap, so make sure the form really opened.
+        if any(cls.endswith("EditText") for _, cls, _ in screen()):
+            break
     fill(lambda label: True, name)  # the name is the first field
+    # Newer versions keep the times on their own tab; older ones show everything on one page.
+    tap("時間", optional=True)
     fill(lambda label: re.search(r"\d\d:\d\d", label) and "例如" not in label, at)
     tap("儲存")
     time.sleep(2)

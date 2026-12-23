@@ -3,10 +3,21 @@ import { dateKey } from './schedule';
 import type { Data } from './storage';
 
 export async function saveBackupFile(data: Data): Promise<void> {
+  const name = `pillpal-backup-${dateKey(new Date())}.json`;
+  // A Home Screen app on iPhone cannot reliably download a file, but it can share one to "Files".
+  const file = new File([serializeBackup(data)], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return;
+    }
+  }
   const url = URL.createObjectURL(new Blob([serializeBackup(data)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `pillpal-backup-${dateKey(new Date())}.json`;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

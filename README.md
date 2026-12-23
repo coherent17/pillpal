@@ -47,6 +47,8 @@ A simple, friendly medicine reminder. It runs in the browser and on Android and 
 
 The web app updates itself: close and reopen it, or tap "立即更新" when it offers. On Android, the app checks for a newer release and can download and install it from a notice on the home page. The phone downloads change only with a new release, so they can be behind the web app.
 
+**The icon on an iPhone Home Screen never updates by itself** (an iOS rule). The app tells iPhone users how to get a new one: back up, remove the icon, add it again from Safari, then restore the backup. Android updates the icon with the app.
+
 ### Reminders differ by platform
 
 | | Android / iPhone app | Web |
@@ -91,7 +93,7 @@ The "Device test" workflow builds the Android app, installs it over the last rel
 
 **Web:** every push to `main` is tested and published to GitHub Pages (Settings → Pages → Source: "GitHub Actions").
 
-**Phone apps:** push a version tag such as `v0.4.1`, or run the "Phone apps" workflow on `main` from the Actions tab. No local tools are needed. The Android APK is signed with a debug key.
+**Phone apps:** push a version tag such as `v0.5.0`, or run the "Phone apps" workflow on `main` from the Actions tab. No local tools are needed. The Android APK is signed with a debug key.
 
 **App stores:** [EAS Build](https://docs.expo.dev/build/introduction/) can build store versions. The iOS App Store needs a paid Apple Developer account.
 

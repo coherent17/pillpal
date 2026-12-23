@@ -9,6 +9,7 @@ import type { Data } from '../lib/storage';
 import { BigButton, ChoiceChip, styles } from './ui';
 import { VoiceRecorder } from './VoiceRecorder';
 import { Card } from './Card';
+import { IconSteps } from './IconSteps';
 
 const SIZES: { value: TextSize; label: string }[] = [
   { value: 'normal', label: '標準' },
@@ -16,7 +17,8 @@ const SIZES: { value: TextSize; label: string }[] = [
   { value: 'huge', label: '特大' },
 ];
 
-export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: {
+export function SettingsSheet({ settings, data, initialTab = 'display', onChange, onRestore, onClose }: {
+  initialTab?: 'display' | 'reminders' | 'data';
   settings: Settings;
   data: Data;
   onChange: (settings: Settings) => void;
@@ -26,7 +28,7 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
   const { colors } = useTheme();
   const [pending, setPending] = useState<Data | null>(null);
   const [message, setMessage] = useState('');
-  const [tab, setTab] = useState<'display' | 'reminders' | 'data'>('display');
+  const [tab, setTab] = useState<'display' | 'reminders' | 'data'>(initialTab);
 
   async function attempt(action: () => Promise<void>) {
     try {
@@ -111,6 +113,7 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
               {!!message && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: colors.error }}>{message}</Text>}
             </Card.Content>
           </Card>
+              <IconSteps />
             </>
           )}
         </ScrollView>

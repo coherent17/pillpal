@@ -8,7 +8,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 from device_lib import *  # noqa: F401,F403
-from device_lib import PKG, adb, add_medicine, background, device_now, find, launch, posted, screen, shell, swipe, tap, time, visible, wait_for
+from device_lib import PKG, plain, adb, add_medicine, background, device_now, find, launch, posted, screen, shell, swipe, tap, time, visible, wait_for
 # A medicine reminder later than this counts as a failure.
 LATE = timedelta(minutes=3)
 results = []
@@ -16,7 +16,7 @@ results = []
 
 def check(name, passed, detail=""):
     results.append((name, passed, detail))
-    print(f"{'PASS' if passed else 'FAIL'} {name} {detail}", flush=True)
+    print(plain(f"{'PASS' if passed else 'FAIL'} {name} {detail}"), flush=True)
     shell(f"screencap -p /sdcard/shot{len(results)}.png")
     adb("pull", f"/sdcard/shot{len(results)}.png", f"shots/{len(results):02d}.png")
 
@@ -24,7 +24,9 @@ def check(name, passed, detail=""):
 def run():
     adb("root")
     adb("wait-for-device")
-    time.sleep(5)
+    # Let the freshly started emulator settle, and clear any "not responding" pop-up of its own.
+    time.sleep(40)
+    screen()
     # Still pictures let the screen reader work, and local time near 10:00 avoids midnight.
     for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
         shell(f"settings put global {scale} 0")
@@ -85,6 +87,7 @@ def run():
 
     launch()
     tap("設定")
+    tap("提醒", optional=True)  # the voice recorder is on the reminders tab in newer versions
     tap("開始錄音")
     tap("While using the app", optional=True)
     if find(lambda label, _: "錄音中" in label, scrolls=2) is None:
@@ -127,7 +130,7 @@ def main():
     summary = "\n".join(f"{'PASS' if ok else 'FAIL'} | {name} | {detail}" for name, ok, detail in results)
     # An annotation can be read from the run's web page without signing in.
     level = "notice" if all(ok for _, ok, _ in results) else "error"
-    print(f"::{level} title=Device test::" + summary.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+    print(plain(f"::{level} title=Device test::" + summary.replace("%", "%25").replace("\r", "").replace("\n", "%0A")))
     sys.exit(0 if level == "notice" else 1)
 
 

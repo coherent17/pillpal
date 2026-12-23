@@ -1,6 +1,6 @@
 # PillPal 💊
 
-A medicine reminder made for older adults. It runs in the browser and on Android and iPhone, and the interface is in Traditional Chinese (Taiwan).
+A simple, friendly medicine reminder. It runs in the browser and on Android and iPhone, and the interface is in Traditional Chinese (Taiwan).
 
 **[Open the web app →](https://coherent17.github.io/pillpal/)** · **[Download for phones →](https://github.com/coherent17/pillpal/releases/latest)**
 
@@ -24,8 +24,8 @@ A medicine reminder made for older adults. It runs in the browser and on Android
 - **Family voice:** record "阿公，吃藥囉！", and it plays when a dose is waiting and the app is open
 - Remaining pill count with a refill warning
 
-### Made for older eyes and hands
-- **Easy mode** (長輩簡易模式, in Settings): one thing to do at a time, with very large buttons and a button to call family
+### Easy to read and use
+- **Easy mode** (簡易模式, in Settings): one thing to do at a time, with very large buttons and a button to call family
 - Three text sizes and a high contrast option
 - Read aloud, and a daily report to send to family
 

@@ -126,7 +126,7 @@ BANNER = """<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" vi
   <rect x="121" y="57" width="285" height="285" rx="63.5" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2"/>
   <text x="440" y="206" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="108" font-weight="700" fill="#fff" letter-spacing="-2">PillPal</text>
   <text x="444" y="270" font-family="'Microsoft JhengHei','PingFang TC','Noto Sans TC',sans-serif" font-size="44" font-weight="600" fill="#ffd36b">吃藥提醒</text>
-  <text x="444" y="322" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="29" fill="#ffffff" fill-opacity="0.82">A medicine reminder made for older adults</text>
+  <text x="444" y="322" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="29" fill="#ffffff" fill-opacity="0.82">Simple, friendly medicine reminders</text>
 </svg>"""
 
 

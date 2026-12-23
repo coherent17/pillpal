@@ -47,8 +47,8 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
           <Card>
             <Card.Content style={styles.stack}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <Text variant="titleLarge" style={{ flex: 1 }}>長輩簡易模式</Text>
-                <Switch accessibilityLabel="長輩簡易模式" value={settings.easy} onValueChange={(easy) => onChange({ ...settings, easy })} />
+                <Text variant="titleLarge" style={{ flex: 1 }}>簡易模式</Text>
+                <Switch accessibilityLabel="簡易模式" value={settings.easy} onValueChange={(easy) => onChange({ ...settings, easy })} />
               </View>
               <Text variant="bodyLarge">首頁一次只顯示一種藥，字和按鈕都放大。</Text>
             </Card.Content>

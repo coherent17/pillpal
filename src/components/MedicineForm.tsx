@@ -8,7 +8,9 @@ import { daysFromNow, parseDate } from '../lib/daily';
 import { dateKey, parseTime, splitTimes, toggleTime, WEEK_ORDER } from '../lib/schedule';
 import { MEALS, PILL_SHAPES, type Medicine } from '../lib/types';
 import { SHAPE_LABELS } from '../lib/zh';
+import { imageUrl, pillColor, pillShape } from '../lib/twdrugs';
 import { ColorPicker } from './ColorPicker';
+import { DrugSuggestions } from './DrugSuggestions';
 import { BigButton, ChoiceChip, PillAvatar, styles } from './ui';
 
 const DOSES = ['半顆', '1 顆', '2 顆', '1 包'];
@@ -31,8 +33,10 @@ const REPEATS: { value: Repeat; label: string }[] = [
 
 const COURSES = [3, 7, 14];
 
-export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
+export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }: {
   initial: Medicine;
+  /** Leaves the form for the search page, for someone who does not know the name. */
+  onFindDrug?: () => void;
   onSave: (medicine: Medicine) => void;
   onCancel: () => void;
   onDelete?: () => void;
@@ -44,6 +48,8 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
   const [stockText, setStockText] = useState(initial.stock?.toString() ?? '');
   const [perDoseText, setPerDoseText] = useState(initial.perDose?.toString() ?? '1');
   const [confirming, setConfirming] = useState(false);
+  // Suggestions only appear once the user has typed, not for the name already saved.
+  const [typed, setTyped] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>(
     initial.asNeeded ? 'asNeeded' : initial.weekdays?.length ? 'weekdays' : initial.everyDays ? 'interval' : 'daily',
   );
@@ -110,7 +116,28 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete }: {
 
   return (
     <View style={styles.stack}>
-      <TextInput mode="outlined" label="藥品名稱" value={medicine.name} onChangeText={(name) => set({ name })} />
+      <TextInput
+        mode="outlined"
+        label="藥品名稱（打字會自動查詢）"
+        value={medicine.name}
+        onChangeText={(name) => { set({ name }); setTyped(true); }}
+      />
+      {typed && (
+        <DrugSuggestions
+          term={medicine.name}
+          onPick={(drug) => {
+            setTyped(false);
+            set({
+              name: drug.zh || drug.en || medicine.name,
+              color: pillColor(drug),
+              shape: pillShape(drug),
+              photoUri: imageUrl(drug),
+              notes: medicine.notes || drug.use || '',
+            });
+          }}
+        />
+      )}
+      {onFindDrug && <BigButton mode="contained-tonal" icon="magnify" onPress={onFindDrug}>不知道藥名？用症狀或外觀找</BigButton>}
       <Text variant="titleMedium">每次吃多少？</Text>
       <View style={styles.row}>
         {DOSES.map((dose) => (

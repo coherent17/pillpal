@@ -35,11 +35,20 @@ export async function enableReminders(): Promise<boolean> {
 
 async function reschedule(medicines: Medicine[], appointments: Appointment[], log: DoseLog, followUp: boolean) {
   await Notifications.cancelAllScheduledNotificationsAsync();
+  // One that cannot be scheduled must not stop the others; the failure is reported at the end.
+  let failed = 0;
+  const schedule = async (request: Notifications.NotificationRequestInput) => {
+    try {
+      await Notifications.scheduleNotificationAsync(request);
+    } catch {
+      failed++;
+    }
+  };
   const types = Notifications.SchedulableTriggerInputTypes;
   const planned = planReminders(medicines, new Date(), 48 - Math.min(appointments.length, 8));
   for (const { when, time, title, body } of planned) {
     const [hour, minute] = time.split(':').map(Number);
-    await Notifications.scheduleNotificationAsync({
+    await schedule({
       content: { title, body, sound: true },
       trigger: when.kind === 'daily'
         ? { type: types.DAILY, hour, minute, channelId: CHANNEL }
@@ -52,7 +61,7 @@ async function reschedule(medicines: Medicine[], appointments: Appointment[], lo
   // Follow-ups take whatever room is left under the iPhone's limit of 64.
   const room = Math.max(0, 62 - planned.length - appointments.length);
   for (const { at, title, body } of followUp ? planFollowUps(medicines, log, new Date()).slice(0, room) : []) {
-    await Notifications.scheduleNotificationAsync({
+    await schedule({
       content: { title, body, sound: true },
       trigger: { type: types.DATE, date: at, channelId: CHANNEL },
     });
@@ -61,11 +70,12 @@ async function reschedule(medicines: Medicine[], appointments: Appointment[], lo
     const [year, month, day] = a.date.split('-').map(Number);
     const date = new Date(year, month - 1, day - 1, 18, 0); // the evening before
     if (date.getTime() <= Date.now()) continue;
-    await Notifications.scheduleNotificationAsync({
+    await schedule({
       content: { title: '明天要回診／領藥 🏥', body: a.title, sound: true },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
     });
   }
+  if (failed > 0) throw new Error(`${failed} reminders could not be scheduled`);
 }
 
 let queue: Promise<void> = Promise.resolve();

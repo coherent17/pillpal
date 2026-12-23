@@ -43,7 +43,7 @@ A medicine reminder made for older adults. It runs in the browser and on Android
 | --- | --- |
 | Any browser | Open https://coherent17.github.io/pillpal/ |
 | iPhone | Open the web app in Safari, tap Share, then "Add to Home Screen". Do this before entering data |
-| Android | Download `pillpal.apk` from [Releases](https://github.com/coherent17/pillpal/releases/latest) and allow the installation. It is a test build, not from Google Play |
+| Android | Download `pillpal.apk` from [Releases](https://github.com/coherent17/pillpal/releases/latest) and allow the installation. It is a test build, not from Google Play. A step-by-step guide in Chinese to share with family: [docs/install-android.md](docs/install-android.md) |
 | iPhone app (advanced) | `pillpal-unsigned.ipa` has to be sideloaded with your own Apple ID (for example with AltStore or Sideloadly). With a free account, repeat every 7 days |
 
 The web app updates itself; close and reopen it. The phone downloads change only with a new release, so they can be behind the web app.

@@ -85,7 +85,7 @@ export function Bullets({ title, points, limit = 4, translate }: {
           <BigButton
             mode="text"
             icon="open-in-new"
-            onPress={() => Linking.openURL(`https://translate.google.com/?sl=en&tl=zh-TW&op=translate&text=${encodeURIComponent(visible.join('\n').slice(0, 1500))}`)}
+            onPress={() => Linking.openURL(`https://translate.google.com/?sl=en&tl=zh-TW&op=translate&text=${encodeURIComponent(visible.join('\n').slice(0, 1500))}`).catch(() => {})}
           >
             改用 Google 翻譯（開新頁面）
           </BigButton>

@@ -248,6 +248,12 @@ def run():
     alarms = shell("dumpsys alarm").count(PKG)
     check("alarms are still registered after a restart, without opening the app", alarms > 0, f"mentions={alarms}")
 
+    # Thousands of random taps, swipes and key presses, to shake out crashes no script would think of.
+    shell("logcat -c")
+    launch()
+    out = adb("shell", f"monkey -p {PKG} --throttle 120 --ignore-security-exceptions --pct-syskeys 0 --pct-appswitch 0 -s 7 3000", timeout=1500)
+    check("3000 random taps and swipes do not crash or hang the app", "Monkey finished" in out and "CRASH" not in out and "ANR" not in out, out.strip()[-250:])
+
 
 def main():
     subprocess.run(["mkdir", "-p", "shots"], check=True)
@@ -255,7 +261,7 @@ def main():
         run()
     except Exception as error:  # report how far it got
         check("the test ran to the end", False, str(error)[:900])
-    crashes = [line for line in adb("logcat", "-d", "-b", "crash").splitlines() if PKG in line]
+    crashes = [line for line in adb("logcat", "-d", "-b", "crash").splitlines() if PKG in line or 'FATAL' in line]
     check("no crash was logged", not crashes, " ".join(crashes)[:300])
     summary = "\n".join(f"{'PASS' if ok else 'FAIL'} | {name} | {detail}" for name, ok, detail in results)
     # An annotation can be read from the run's web page without signing in.

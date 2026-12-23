@@ -2,11 +2,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Confetti } from './src/components/Confetti';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { Feeding, type Meal } from './src/components/Feeding';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
@@ -69,7 +70,7 @@ function Page({ hidden, children }: { hidden?: boolean; children: ReactNode }) {
   );
 }
 
-export default function App() {
+function Main() {
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('Today');
   // Pages stay mounted after the first visit, so search results and scroll position are kept.
@@ -102,6 +103,17 @@ export default function App() {
   useEffect(() => {
     if (data) saveData(data).catch(() => setError('無法儲存，儲存空間可能已滿。'));
   }, [data]);
+
+  // The phone's Back button steps out of a form or back to Today instead of closing the app.
+  useEffect(() => {
+    const press = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (editing) setEditing(null);
+      else if (tab !== 'Today') setTab('Today');
+      else return false;
+      return true;
+    });
+    return () => press.remove();
+  }, [editing, tab]);
 
   useEffect(() => {
     setVisited((seen) => (seen.includes(tab) ? seen : [...seen, tab]));
@@ -287,5 +299,13 @@ export default function App() {
         </SafeAreaView>
       </PaperProvider>
     </SafeAreaProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <Main />
+    </ErrorBoundary>
   );
 }

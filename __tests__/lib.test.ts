@@ -6,6 +6,8 @@ import { addWater, countdown, parseDate } from '../src/lib/daily';
 import { daysLeft, flipDose, runningLow, setDoses } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
+import { cleanData } from '../src/lib/backup';
+import { cleanSettings, DEFAULT_SETTINGS } from '../src/lib/settings';
 import { buildCalendar } from '../src/lib/ics';
 import { relocatePhoto } from '../src/lib/photoPath';
 import { planFollowUps, planReminders } from '../src/lib/plan';
@@ -258,4 +260,36 @@ test('a photo is found again after the app folder moves', () => {
   expect(relocatePhoto('file:///old/Documents/pills/1.jpg', 'file:///new/Documents/')).toBe('file:///new/Documents/pills/1.jpg');
   expect(relocatePhoto('https://example.com/pills/1.jpg', 'file:///new/')).toBe('https://example.com/pills/1.jpg');
   expect(relocatePhoto('data:image/jpeg;base64,AAAA', 'file:///new/')).toBe('data:image/jpeg;base64,AAAA');
+});
+
+test('damaged saved data is repaired instead of stopping the app', () => {
+  const data = cleanData({
+    medicines: [
+      { id: 'a', name: '好藥', times: ['8:5', '08:05', 'x', 7], color: 'Pink', shape: 'Capsule' },
+      { id: 'b' },
+      'junk',
+      { id: 'c', name: '壞顏色', times: 'oops', color: 'Plaid', shape: 5, weekdays: [9] },
+    ],
+    log: { '2026-12-04|a|08:00': 'x', bad: 5 },
+    measurements: [{ id: '1' }, 'junk'],
+    appointments: 'no',
+    water: { '2026-12-04': -1 },
+    profile: 7,
+  }, false);
+  expect(data.medicines.map((m) => [m.id, m.times, m.color, m.shape, m.weekdays])).toEqual([
+    ['a', ['08:05'], 'Pink', 'Capsule', undefined],
+    ['c', [], 'Other', 'Other', undefined],
+  ]);
+  expect(data).toMatchObject({ log: { '2026-12-04|a|08:00': 'x' }, measurements: [], appointments: [], water: {} });
+  expect(cleanData(null, false).medicines).toEqual([]);
+  expect(() => cleanData({ medicines: [{ id: 'b' }] }, true)).toThrow();
+});
+
+test('stored settings with unexpected values fall back to the defaults', () => {
+  expect(cleanSettings({})).toEqual(DEFAULT_SETTINGS);
+  expect(cleanSettings(null)).toEqual(DEFAULT_SETTINGS);
+  expect(cleanSettings({ textSize: 'gigantic', outfit: 'cape', easy: 'yes', followUp: false, voice: '' }))
+    .toEqual({ ...DEFAULT_SETTINGS, followUp: false });
+  expect(cleanSettings({ easy: true, textSize: 'huge', outfit: 'bow', voice: 'a.m4a' }))
+    .toMatchObject({ easy: true, textSize: 'huge', outfit: 'bow', voice: 'a.m4a' });
 });

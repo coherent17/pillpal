@@ -49,6 +49,44 @@ function toProfile(raw: any): Profile {
   return profile;
 }
 
+const isAppointment = (a: any) => isText(a?.id) && isText(a.title) && isDate(a.date);
+
+/** A medicine from the phone's own storage with missing or broken fields mended, or nothing if it cannot be used. */
+function repairMedicine(raw: any): Medicine[] {
+  if (!isText(raw?.id) || !isText(raw.name)) return [];
+  const times = Array.isArray(raw.times) ? [...new Set(raw.times.filter(isText).map(parseTime).filter(isText))] : [];
+  try {
+    return [toMedicine({
+      ...raw,
+      dose: isText(raw.dose) ? raw.dose : '',
+      notes: isText(raw.notes) ? raw.notes : '',
+      times,
+      color: Object.keys(PILL_COLORS).includes(raw.color) ? raw.color : 'Other',
+      shape: PILL_SHAPES.includes(raw.shape) ? raw.shape : 'Other',
+    })];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Rebuilds saved data into the shape the app expects. A backup file is checked strictly, so a wrong
+ * file can never replace good data; data already on the phone is repaired instead, so one bad entry
+ * cannot stop the app from opening.
+ */
+export function cleanData(raw: any, strict: boolean): Data {
+  const list = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+  const log = Object.entries(raw?.log ?? {}).filter((entry): entry is [string, string] => isText(entry[1]));
+  return {
+    medicines: strict ? list(raw?.medicines).map(toMedicine) : list(raw?.medicines).flatMap(repairMedicine),
+    log: Object.fromEntries(log),
+    measurements: list(raw?.measurements).filter(isMeasurement),
+    profile: toProfile(raw?.profile),
+    water: Object.fromEntries(Object.entries(raw?.water ?? {}).filter((entry): entry is [string, number] => isCount(entry[1]))),
+    appointments: list(raw?.appointments).filter(isAppointment),
+  };
+}
+
 /** Checks a backup file strictly, so a wrong file can never replace good data with garbage. */
 export function parseBackup(text: string): Data {
   let raw: any;
@@ -58,15 +96,5 @@ export function parseBackup(text: string): Data {
     throw new Error('這不是 PillPal 的備份檔。');
   }
   if (raw?.app !== 'pillpal' || !Array.isArray(raw.medicines)) throw new Error('這不是 PillPal 的備份檔。');
-  const log = Object.entries(raw.log ?? {}).filter((entry): entry is [string, string] => isText(entry[1]));
-  return {
-    medicines: raw.medicines.map(toMedicine),
-    log: Object.fromEntries(log),
-    measurements: Array.isArray(raw.measurements) ? raw.measurements.filter(isMeasurement) : [],
-    profile: toProfile(raw.profile),
-    water: Object.fromEntries(Object.entries(raw.water ?? {}).filter((entry): entry is [string, number] => isCount(entry[1]))),
-    appointments: Array.isArray(raw.appointments)
-      ? raw.appointments.filter((a: any) => isText(a?.id) && isText(a.title) && isText(a.date) && /^\d{4}-\d{2}-\d{2}$/.test(a.date))
-      : [],
-  };
+  return cleanData(raw, true);
 }

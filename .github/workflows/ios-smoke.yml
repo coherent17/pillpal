@@ -1,0 +1,64 @@
+# Builds the iPhone app for the simulator, starts it and checks that it stays open without crashing.
+name: iPhone smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/hardening']
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild -workspace ios/PillPal.xcworkspace -scheme PillPal -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { tail -30 xcodebuild.log; exit 1; }
+      - name: Start it and look for crashes
+        shell: bash
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/PillPal.app
+          result=""
+          fail() { result="$result%0AFAIL: $1"; failed=1; }
+          pass() { result="$result%0APASS: $1"; }
+          xcrun simctl launch "$UDID" com.coherent17.pillpal > launch.txt 2>&1 || fail "it did not launch: $(cat launch.txt)"
+          sleep 30
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.coherent17.pillpal"; then pass "still running 30 seconds after launch"; else fail "it is no longer running"; fi
+          xcrun simctl io "$UDID" screenshot shot.png
+          # A screen that is one flat colour means nothing was drawn.
+          colours=$(python3 -c "import zlib,sys;d=open('shot.png','rb').read();print(len(set(d[i:i+64] for i in range(2000,len(d)-64,997))))")
+          if [ "$colours" -gt 20 ]; then pass "something was drawn on screen"; else fail "the screen looks blank"; fi
+          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "PillPal"' --style compact > app.log 2>&1 || true
+          if grep -qE 'Unhandled JS Exception|RCTFatal|uncaught exception|Terminating app' app.log; then fail "errors in the log: $(grep -E 'Unhandled JS Exception|RCTFatal|uncaught exception|Terminating app' app.log | head -3 | cut -c1-300)"; else pass "no fatal errors in the log"; fi
+          if ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -qi pillpal; then fail "a crash report was written"; else pass "no crash report"; fi
+          # Open it a second time, the way it is used day to day.
+          xcrun simctl terminate "$UDID" com.coherent17.pillpal
+          xcrun simctl launch "$UDID" com.coherent17.pillpal > /dev/null 2>&1
+          sleep 15
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.coherent17.pillpal"; then pass "opens again after being closed"; else fail "it did not open a second time"; fi
+          level=notice; [ -n "$failed" ] && level=error
+          echo "::$level title=iPhone smoke test::$result"
+          [ -z "$failed" ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshot
+          path: |
+            shot.png
+            app.log

@@ -136,7 +136,7 @@ function Emergency({ data, onProfile, onNotice }: {
           <Text variant="headlineSmall" style={{ color: colors.error }}>🆘 緊急用藥卡</Text>
           <Text variant="bodyLarge">{text.split('\n').slice(1).join('\n')}</Text>
           {!!profile.contactPhone && (
-            <BigButton icon="phone" buttonColor={colors.error} textColor={colors.onError} onPress={() => Linking.openURL(`tel:${profile.contactPhone.replace(/[^\d+]/g, '')}`)}>
+            <BigButton icon="phone" buttonColor={colors.error} textColor={colors.onError} onPress={() => Linking.openURL(`tel:${profile.contactPhone.replace(/[^\d+]/g, '')}`).catch(() => onNotice('無法撥打電話。'))}>
               打給{profile.contactName || '緊急聯絡人'}
             </BigButton>
           )}

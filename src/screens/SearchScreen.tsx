@@ -15,6 +15,7 @@ import { BigButton, ChoiceChip, styles } from '../components/ui';
 import { tapFeedback } from '../lib/haptics';
 import { searchDrugs, toPoints, type DrugInfo } from '../lib/openfda';
 import { loadTwDrugs } from '../lib/twdata';
+import { useDebounced } from '../lib/useDebounced';
 import { searchByLook, searchByName, searchBySymptom, type TwData, type TwDrug } from '../lib/twdrugs';
 import { PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../lib/types';
 import { COMMON_SYMPTOMS, EMOJI, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
@@ -30,16 +31,6 @@ type Mode = (typeof MODES)[number]['mode'];
 
 // Pill photos are large files, so only a few are shown at a time.
 const PAGE = 6;
-
-/** Waits for a pause in typing before searching. */
-function useDebounced(value: string, delay = 300) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
 
 /** One US label found by side effect: the matching sentences first, details on request. */
 function UsResult({ drug, term }: { drug: DrugInfo; term: string }) {

@@ -227,6 +227,7 @@ export default function App() {
                   initial={editing}
                   onSave={save}
                   onCancel={() => setEditing(null)}
+                onFindDrug={data.medicines.some((m) => m.id === editing.id) ? undefined : () => { setEditing(null); setTab('Search'); }}
                   onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
                 />
               </Page>

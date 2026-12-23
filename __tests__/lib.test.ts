@@ -130,6 +130,11 @@ test('reports for family and emergencies', () => {
   const data = { ...base, medicines: [{ ...med, meal: '飯後' as const }] };
   expect(todayReport(data, new Date(2026, 11, 4, 9, 0))).toContain('未服用 08:00 Aspirin');
   expect(emergencyText({ ...EMPTY_PROFILE, allergies: '青黴素' }, data.medicines)).toContain('過敏：青黴素');
+  // The emergency card lists which medicines only, not how often or when.
+  const card = emergencyText(EMPTY_PROFILE, [...data.medicines, { ...data.medicines[0], id: 'x' }]);
+  expect(card).toContain('・Aspirin');
+  expect(card.match(/Aspirin/g)).toHaveLength(1);
+  expect(card).not.toMatch(/飯後|每天|08:00|tablet/);
 });
 
 test('the mascot reacts to the day', () => {

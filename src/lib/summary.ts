@@ -1,11 +1,8 @@
 // Plain text versions of the user's information, for reading aloud or sending to family.
 import { describeMeasurement, KINDS, type Profile } from './health';
-import { describeSchedule, dosesForDay, formatDay, hasEnded, takenAsNeeded } from './schedule';
+import { dosesForDay, formatDay, hasEnded, takenAsNeeded } from './schedule';
 import type { Data } from './storage';
 import type { Medicine } from './types';
-
-const medicineLine = (m: Medicine, now: Date) =>
-  [m.name, m.dose, m.meal, `${describeSchedule(m, now)} ${m.times.join('、')}`.trim()].filter(Boolean).join('，');
 
 export function todayReport(data: Data, now: Date): string {
   const doses = dosesForDay(data.medicines, data.log, now);
@@ -38,11 +35,12 @@ export function emergencyText(profile: Profile, medicines: Medicine[], now = new
     ['疾病', profile.conditions],
     ['緊急聯絡人', [profile.contactName, profile.contactPhone].filter(Boolean).join(' ')],
   ];
-  const current = medicines.filter((m) => !hasEnded(m, now));
+  const names = [...new Set(medicines.filter((m) => !hasEnded(m, now)).map((m) => m.name))];
   return [
     '緊急用藥資料',
     ...rows.filter(([, value]) => value).map(([label, value]) => `${label}：${value}`),
     '目前用藥：',
-    ...(current.length ? current.map((m) => `・${medicineLine(m, now)}`) : ['・無紀錄']),
+    // Only which medicines, as responders asked: how often and when are not needed in an emergency.
+    ...(names.length ? names.map((name) => `・${name}`) : ['・無紀錄']),
   ].join('\n');
 }

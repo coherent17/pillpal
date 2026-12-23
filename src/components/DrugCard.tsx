@@ -2,10 +2,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Text, useTheme } from 'react-native-paper';
 
 import { categoryLabel, imageUrl, type TwDrug } from '../lib/twdrugs';
 import { styles } from './ui';
+import { Card } from './Card';
 
 export function DrugPhoto({ drug, large }: { drug: TwDrug; large?: boolean }) {
   const uri = imageUrl(drug);

@@ -1,10 +1,11 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 
 import { forgetVoice, keepVoice } from '../lib/voice';
 import { playVoice } from '../lib/voicePlayer';
 import { BigButton, styles } from './ui';
+import { Card } from './Card';
 
 const MAX_SECONDS = 15;
 

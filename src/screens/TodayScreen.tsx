@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Animated, View } from 'react-native';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 
 import { AsNeeded } from '../components/AsNeeded';
 import { DoseRows } from '../components/DoseRows';
@@ -28,6 +28,7 @@ import type { Data } from '../lib/storage';
 import { spokenToday, todayReport } from '../lib/summary';
 import { PILL_COLORS, type DoseLog } from '../lib/types';
 import { SUCCESS } from '../theme';
+import { Card } from '../components/Card';
 
 const PERIOD_ICONS = {
   凌晨: 'weather-night',

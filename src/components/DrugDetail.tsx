@@ -1,5 +1,5 @@
 import { Modal, ScrollView, View } from 'react-native';
-import { Appbar, Card, Text, useTheme } from 'react-native-paper';
+import { Appbar, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { imageUrl, indicationPoints, ingredientNames, pillColor, pillShape, type TwDrug } from '../lib/twdrugs';
@@ -9,6 +9,7 @@ import { Bullets } from './Bullets';
 import { Badge, DrugPhoto } from './DrugCard';
 import { SideEffects } from './SideEffects';
 import { BigButton, styles } from './ui';
+import { Card } from './Card';
 
 function Row({ label, value }: { label: string; value?: string }) {
   if (!value) return null;

@@ -1,35 +1,33 @@
 import { View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import Svg, { Circle } from 'react-native-svg';
 
-import { useGlide } from '../lib/useMotion';
+const STROKE = 10;
 
-const SIZE = 116;
-const STROKE = 13;
-const RADIUS = (SIZE - STROKE) / 2;
-const LENGTH = 2 * Math.PI * RADIUS;
-
-/** Circular progress with the count in the middle, drawn for a dark background. */
-export function Ring({ done, total }: { done: number; total: number }) {
-  const progress = useGlide(total ? done / total : 0);
-  const circle = { cx: SIZE / 2, cy: SIZE / 2, r: RADIUS, strokeWidth: STROKE, fill: 'none' };
+/** Circular progress with the count in the middle. */
+export function Ring({ done, total, size = 96 }: { done: number; total: number; size?: number }) {
+  const { colors } = useTheme();
+  const radius = (size - STROKE) / 2;
+  const length = 2 * Math.PI * radius;
+  const progress = total ? done / total : 0;
+  const circle = { cx: size / 2, cy: size / 2, r: radius, strokeWidth: STROKE, fill: 'none' };
   return (
-    <View accessibilityLabel={`已服用 ${done} 次，共 ${total} 次`} style={{ width: SIZE, height: SIZE }}>
-      <Svg width={SIZE} height={SIZE}>
-        <Circle {...circle} stroke="#ffffff" strokeOpacity={0.25} />
+    <View accessibilityLabel={`已服用 ${done} 次，共 ${total} 次`} style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Circle {...circle} stroke={colors.surfaceVariant} />
         {progress > 0 && (
           <Circle
             {...circle}
-            stroke="#ffc148"
+            stroke={progress >= 1 ? '#1e6b34' : colors.primary}
             strokeLinecap="round"
-            strokeDasharray={`${LENGTH} ${LENGTH}`}
-            strokeDashoffset={LENGTH * (1 - progress)}
-            transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+            strokeDasharray={`${length} ${length}`}
+            strokeDashoffset={length * (1 - progress)}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
         )}
       </Svg>
-      <View style={{ position: 'absolute', width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="headlineSmall" style={{ color: '#fff', fontWeight: '700' }}>{done}/{total}</Text>
+      <View style={{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <Text variant="titleLarge" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{done}/{total}</Text>
       </View>
     </View>
   );

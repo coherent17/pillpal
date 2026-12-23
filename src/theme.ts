@@ -13,21 +13,26 @@ function scaledFonts(scale: number) {
   ) as MD3Theme['fonts'];
 }
 
+// Cool grey ground, white panels with fine outlines, one deep teal for actions and an amber for what is next.
 const COLORS: MD3Theme['colors'] = {
   ...MD3LightTheme.colors,
   primary: '#00696b',
   onPrimary: '#ffffff',
-  primaryContainer: '#9cf1f0',
-  onPrimaryContainer: '#002020',
-  secondaryContainer: '#cce8e7',
-  onSecondaryContainer: '#051f20',
-  background: '#f4fbfa',
-  surface: '#f4fbfa',
-  surfaceVariant: '#dae5e4',
-  onSurfaceVariant: '#2f3b3b',
-  outline: '#5c6b6b',
+  primaryContainer: '#d3ebeb',
+  onPrimaryContainer: '#00201f',
+  secondary: '#4a6363',
+  secondaryContainer: '#dae8e8',
+  onSecondaryContainer: '#0d1f20',
+  background: '#f3f6f7',
+  surface: '#ffffff',
+  surfaceVariant: '#e4ebed',
+  onSurface: '#13262b',
+  onSurfaceVariant: '#465a60',
+  outline: '#7f9096',
+  outlineVariant: '#d9e2e5',
+  error: '#b3261e',
   // The default higher levels are purple, which shows up in the search box and menus.
-  elevation: { level0: 'transparent', level1: '#ffffff', level2: '#e9f4f3', level3: '#e2efee', level4: '#dcebea', level5: '#d6e8e7' },
+  elevation: { level0: 'transparent', level1: '#ffffff', level2: '#ffffff', level3: '#f7fafa', level4: '#f3f7f7', level5: '#eef3f4' },
 };
 
 const HIGH_CONTRAST: Partial<MD3Theme['colors']> = {
@@ -39,15 +44,18 @@ const HIGH_CONTRAST: Partial<MD3Theme['colors']> = {
   onSurfaceVariant: '#000000',
   onSecondaryContainer: '#000000',
   outline: '#000000',
+  outlineVariant: '#000000',
   error: '#8c0000',
 };
 
 export function makeTheme({ textSize, highContrast }: Settings): MD3Theme {
   return {
     ...MD3LightTheme,
+    roundness: 3,
     fonts: scaledFonts(TEXT_SIZES[textSize] ?? TEXT_SIZES.normal),
     colors: highContrast ? { ...COLORS, ...HIGH_CONTRAST } : COLORS,
   };
 }
 
 export const SUCCESS = '#1e6b34';
+export const WARNING = '#8a5a00';

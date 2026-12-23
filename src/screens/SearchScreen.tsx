@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { ActivityIndicator, Card, Searchbar, Text, TextInput, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Searchbar, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Bullets } from '../components/Bullets';
 import { ColorPicker } from '../components/ColorPicker';
@@ -19,6 +19,7 @@ import { useDebounced } from '../lib/useDebounced';
 import { searchByLook, searchByName, searchBySymptom, type TwData, type TwDrug } from '../lib/twdrugs';
 import { PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../lib/types';
 import { COMMON_SYMPTOMS, EMOJI, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
+import { Card } from '../components/Card';
 
 const MODES = [
   { mode: 'name', label: '藥名', icon: 'pill', tint: '#00696b' },

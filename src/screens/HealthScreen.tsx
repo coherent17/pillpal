@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { Card, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
+import { SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Appointments } from '../components/Appointments';
 import { Breathing } from '../components/Breathing';
@@ -16,6 +16,7 @@ import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
 import { emergencyText } from '../lib/summary';
+import { Card } from '../components/Card';
 
 const BLOOD_TYPES = ['A', 'B', 'O', 'AB', '不確定'];
 

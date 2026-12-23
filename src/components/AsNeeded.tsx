@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Card, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { clock, dateKey, takenAsNeeded } from '../lib/schedule';
 import type { DoseLog, Medicine } from '../lib/types';
 import { BigButton, PillSummary, styles } from './ui';
+import { Card } from './Card';
 
 function AsNeededCard({ medicine, log, now, large, onMark }: Props & { medicine: Medicine }) {
   const [confirming, setConfirming] = useState(false);

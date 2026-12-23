@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
-import { Appbar, Card, Switch, Text, useTheme } from 'react-native-paper';
+import { Appbar, Switch, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { pickBackupFile, saveBackupFile } from '../lib/backupFile';
@@ -8,6 +8,7 @@ import type { Settings, TextSize } from '../lib/settings';
 import type { Data } from '../lib/storage';
 import { BigButton, ChoiceChip, styles } from './ui';
 import { VoiceRecorder } from './VoiceRecorder';
+import { Card } from './Card';
 
 const SIZES: { value: TextSize; label: string }[] = [
   { value: 'normal', label: '標準' },

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
-import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Text, useTheme } from 'react-native-paper';
 
 import { checkForUpdate, installsInApp, installUpdate, type UpdateInfo } from '../lib/update';
 import { BigButton, styles } from './ui';
+import { Card } from './Card';
 
 type Phase = 'idle' | 'busy' | 'installer' | 'failed';
 

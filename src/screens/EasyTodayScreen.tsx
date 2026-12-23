@@ -1,6 +1,6 @@
 import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { Image, Linking, View } from 'react-native';
-import { Button, Card, Text, useTheme } from 'react-native-paper';
+import { Button, Text, useTheme } from 'react-native-paper';
 
 import { AsNeeded } from '../components/AsNeeded';
 import { DoseRows } from '../components/DoseRows';
@@ -17,6 +17,7 @@ import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
 import { spokenToday, todayReport } from '../lib/summary';
 import { SUCCESS } from '../theme';
+import { Card } from '../components/Card';
 
 /** A very tall button with large lettering. */
 function HugeButton({ height = 72, ...props }: ComponentProps<typeof Button> & { height?: number }) {

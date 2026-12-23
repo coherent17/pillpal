@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, View as Band } from 'react-native';
-import { Card, Chip, Text } from 'react-native-paper';
+import { Chip, Text } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
 import { FadeIn } from '../components/FadeIn';
@@ -10,6 +10,7 @@ import { stockText } from '../lib/doses';
 import { describeSchedule } from '../lib/schedule';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS } from '../lib/zh';
+import { Card } from '../components/Card';
 
 export function MedicinesScreen({ medicines, onAdd, onEdit }: {
   medicines: Medicine[];

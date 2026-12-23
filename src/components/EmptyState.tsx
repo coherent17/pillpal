@@ -3,7 +3,6 @@ import type { ComponentProps } from 'react';
 import { View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
-import { FadeIn } from './FadeIn';
 import { BigButton, styles } from './ui';
 
 export function EmptyState({ icon, title, message, action, onAction }: {
@@ -15,15 +14,13 @@ export function EmptyState({ icon, title, message, action, onAction }: {
 }) {
   const { colors } = useTheme();
   return (
-    <FadeIn>
-      <View style={[styles.stack, { alignItems: 'center', paddingVertical: 32 }]}>
-        <View style={[styles.center, { width: 112, height: 112, borderRadius: 56, backgroundColor: colors.primaryContainer }]}>
-          <MaterialCommunityIcons name={icon} size={60} color={colors.primary} />
+    <View style={[styles.stack, { alignItems: 'center', paddingVertical: 32 }]}>
+        <View style={[styles.center, { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.primaryContainer }]}>
+          <MaterialCommunityIcons name={icon} size={44} color={colors.primary} />
         </View>
         <Text variant="headlineSmall" style={{ textAlign: 'center' }}>{title}</Text>
         <Text variant="bodyLarge" style={{ textAlign: 'center' }}>{message}</Text>
         {action && <BigButton icon="plus" onPress={onAction}>{action}</BigButton>}
       </View>
-    </FadeIn>
   );
 }

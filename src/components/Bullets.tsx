@@ -66,11 +66,9 @@ export function Bullets({ title, points, limit = 4, translate }: {
       {visible.map((point, index) => {
         const translated = language === 'zh' ? chinese[point] : undefined;
         return (
-          <FadeIn key={`${index}-${translated ? 'zh' : 'en'}`}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View key={`${index}-${translated ? 'zh' : 'en'}`} style={{ flexDirection: 'row', gap: 8 }}>
               <Text variant="bodyLarge" style={{ color: colors.primary }}>●</Text>
               <Text variant="bodyLarge" style={{ flex: 1, opacity: language === 'zh' && !translated ? 0.5 : 1 }}>{translated ?? point}</Text>
-            </View>
           </View>
         );
       })}

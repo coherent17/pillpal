@@ -30,6 +30,13 @@ def screen():
                 label = node.get("text") or node.get("content-desc") or ""
                 bounds = tuple(map(int, re.findall(r"\d+", node.get("bounds"))))
                 nodes.append((label, node.get("class"), bounds))
+            # A slow emulator can make the system's own apps freeze; answering "Wait" is what a person would do.
+            if any("isn't responding" in label for label, _, _ in nodes):
+                waiting = [b for label, _, b in nodes if label.strip() == "Wait"]
+                if waiting:
+                    shell(f"input tap {(waiting[0][0] + waiting[0][2]) // 2} {(waiting[0][1] + waiting[0][3]) // 2}")
+                    time.sleep(3)
+                    continue
             return nodes
         time.sleep(2)
     raise RuntimeError("could not read the screen")

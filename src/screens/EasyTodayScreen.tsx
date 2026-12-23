@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { Button, Text, useTheme } from 'react-native-paper';
@@ -5,7 +6,6 @@ import { Button, Text, useTheme } from 'react-native-paper';
 import { AsNeeded } from '../components/AsNeeded';
 import { DoseRows } from '../components/DoseRows';
 import { EmptyState } from '../components/EmptyState';
-import { MascotFigure } from '../components/Mascot';
 import { PillIcon } from '../components/PillIcon';
 import { styles } from '../components/ui';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
@@ -129,7 +129,7 @@ export function EasyTodayScreen({ data, now, voice, onMark, onAdd, onNotice }: {
       ) : (
         <Card mode="contained" style={{ backgroundColor: '#e2f1e5' }}>
           <Card.Content style={{ alignItems: 'center', gap: 12 }}>
-            <MascotFigure mood="happy" width={140} />
+            <MaterialCommunityIcons name="check-circle" size={96} color={SUCCESS} />
             <Text variant="headlineLarge" style={{ color: SUCCESS, textAlign: 'center', fontWeight: '700' }}>
               {doses.length ? '今天的藥都吃完了' : '今天沒有要定時吃的藥'}
             </Text>

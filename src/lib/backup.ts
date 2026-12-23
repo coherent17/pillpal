@@ -82,7 +82,6 @@ export function cleanData(raw: any, strict: boolean): Data {
     log: Object.fromEntries(log),
     measurements: list(raw?.measurements).filter(isMeasurement),
     profile: toProfile(raw?.profile),
-    water: Object.fromEntries(Object.entries(raw?.water ?? {}).filter((entry): entry is [string, number] => isCount(entry[1]))),
     appointments: list(raw?.appointments).filter(isAppointment),
   };
 }

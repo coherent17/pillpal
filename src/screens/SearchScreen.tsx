@@ -1,13 +1,10 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { ActivityIndicator, Searchbar, Text, TextInput, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Searchbar, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Bullets } from '../components/Bullets';
 import { ColorPicker } from '../components/ColorPicker';
 import { EmptyState } from '../components/EmptyState';
-import { FadeIn } from '../components/FadeIn';
-import { PressableScale } from '../components/PressableScale';
 import { DrugCard } from '../components/DrugCard';
 import { DrugDetail } from '../components/DrugDetail';
 import { SideEffects } from '../components/SideEffects';
@@ -18,14 +15,14 @@ import { loadTwDrugs } from '../lib/twdata';
 import { useDebounced } from '../lib/useDebounced';
 import { searchByLook, searchByName, searchBySymptom, type TwData, type TwDrug } from '../lib/twdrugs';
 import { PILL_SHAPES, type Medicine, type PillColor, type PillShape } from '../lib/types';
-import { COMMON_SYMPTOMS, EMOJI, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
+import { COMMON_SYMPTOMS, SHAPE_LABELS, SIDE_EFFECTS } from '../lib/zh';
 import { Card } from '../components/Card';
 
 const MODES = [
-  { mode: 'name', label: '藥名', icon: 'pill', tint: '#00696b' },
-  { mode: 'symptom', label: '症狀', icon: 'emoticon-sick-outline', tint: '#a34a0f' },
-  { mode: 'look', label: '外觀', icon: 'palette-outline', tint: '#6a3fa0' },
-  { mode: 'sideEffect', label: '副作用', icon: 'alert-circle-outline', tint: '#a8324a' },
+  { mode: 'name', label: '藥名' },
+  { mode: 'symptom', label: '症狀' },
+  { mode: 'look', label: '外觀' },
+  { mode: 'sideEffect', label: '副作用' },
 ] as const;
 
 type Mode = (typeof MODES)[number]['mode'];
@@ -145,27 +142,11 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
 
   return (
     <View style={styles.stack}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {MODES.map((m) => {
-          const active = mode === m.mode;
-          const ink = active ? '#ffffff' : m.tint;
-          return (
-            <PressableScale
-              key={m.mode}
-              containerStyle={{ flex: 1 }}
-              accessibilityState={{ selected: active }}
-              onPress={() => { tapFeedback(); type(''); setMode(m.mode); }}
-              style={[
-                { alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 20, borderWidth: 2, borderColor: m.tint },
-                { backgroundColor: active ? m.tint : '#ffffff' },
-              ]}
-            >
-              <MaterialCommunityIcons name={m.icon} size={32} color={ink} />
-              <Text variant="titleMedium" style={{ color: ink }}>{m.label}</Text>
-            </PressableScale>
-          );
-        })}
-      </View>
+      <SegmentedButtons
+        value={mode}
+        onValueChange={(value) => { tapFeedback(); type(''); setMode(value as Mode); }}
+        buttons={MODES.map((m) => ({ value: m.mode, label: m.label, accessibilityLabel: m.label }))}
+      />
 
       {mode === 'look' ? (
         <>
@@ -196,7 +177,7 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
           />
           {quick.length > 0 && (
             <View style={styles.row}>
-              {quick.map((q) => <ChoiceChip key={q} label={EMOJI[q] ? `${EMOJI[q]} ${q}` : q} selected={term === q} onPress={() => pick(q)} />)}
+              {quick.map((q) => <ChoiceChip key={q} label={q} selected={term === q} onPress={() => pick(q)} />)}
             </View>
           )}
           {mode === 'sideEffect' && <BigButton icon="magnify" onPress={submit} disabled={usLoading}>搜尋</BigButton>}
@@ -219,11 +200,7 @@ export function SearchScreen({ onAdd }: { onAdd: (prefill: Partial<Medicine>) =>
       )}
       {mode === 'symptom' && count > 0 && <Text variant="bodyLarge">以下藥品的適應症提到此症狀，指示藥與成藥排在前面。這不是用藥建議。</Text>}
       {mode === 'look' && count > 0 && <Text variant="bodyLarge">許多藥丸外觀相似，請勿只憑外觀判斷，請向藥師確認。</Text>}
-      {taiwan?.slice(0, shown).map((drug, index) => (
-        <FadeIn key={drug.id} delay={(index % PAGE) * 50}>
-          <DrugCard drug={drug} onPress={() => setSelected(drug)} />
-        </FadeIn>
-      ))}
+      {taiwan?.slice(0, shown).map((drug) => <DrugCard key={drug.id} drug={drug} onPress={() => setSelected(drug)} />)}
       {mode === 'name' && !term && !loading && !error && (
         <EmptyState icon="magnify" title="想查什麼藥？" message="輸入中文、英文藥名或成分，結果會自動出現。" />
       )}

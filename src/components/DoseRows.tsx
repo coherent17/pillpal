@@ -7,9 +7,11 @@ import { SUCCESS } from '../theme';
 import { PillAvatar, styles } from './ui';
 
 /** The medicines due at one time, one per row. The circle records a single one, for taking them separately. */
-export function DoseRows({ doses, large, onMark }: {
+export function DoseRows({ doses, large, toggles = true, onMark }: {
   doses: Dose[];
   large?: boolean;
+  /** Shows the circle that records a single medicine. */
+  toggles?: boolean;
   onMark: (keys: string[], taken: boolean) => void;
 }) {
   const { colors } = useTheme();
@@ -19,23 +21,25 @@ export function DoseRows({ doses, large, onMark }: {
         const taken = status === 'taken';
         const detail = [medicine.dose, medicine.meal].filter(Boolean).join(' · ');
         return (
-          <View key={key} style={[styles.summary, { gap: 12, paddingVertical: 8, borderTopWidth: index ? 1 : 0, borderColor: colors.surfaceVariant }]}>
-            <PillAvatar medicine={medicine} />
+          <View key={key} style={[styles.summary, { gap: 14, paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderColor: colors.outlineVariant }]}>
+            <PillAvatar medicine={medicine} size={large ? 64 : 56} />
             <View style={{ flex: 1 }}>
               <Text variant={large ? 'headlineSmall' : 'titleLarge'} style={{ fontWeight: '700', color: taken ? SUCCESS : colors.onSurface }}>
                 {medicine.name}
               </Text>
               {!!detail && <Text variant={large ? 'titleLarge' : 'bodyLarge'}>{detail}</Text>}
-              {!large && <Text variant="bodyMedium">{COLOR_LABELS[medicine.color]} · {SHAPE_LABELS[medicine.shape]}</Text>}
+              {!large && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{COLOR_LABELS[medicine.color]} · {SHAPE_LABELS[medicine.shape]}</Text>}
             </View>
-            <IconButton
-              icon={taken ? 'check-circle' : 'circle-outline'}
-              iconColor={taken ? SUCCESS : colors.outline}
-              size={36}
-              style={{ margin: 0 }}
-              accessibilityLabel={`${medicine.name}：${taken ? '取消已吃' : '只記錄這一種'}`}
-              onPress={() => onMark([key], !taken)}
-            />
+            {toggles && (
+              <IconButton
+                icon={taken ? 'check-circle' : 'circle-outline'}
+                iconColor={taken ? SUCCESS : colors.outline}
+                size={36}
+                style={{ margin: 0 }}
+                accessibilityLabel={`${medicine.name}：${taken ? '取消已吃' : '只記錄這一種'}`}
+                onPress={() => onMark([key], !taken)}
+              />
+            )}
           </View>
         );
       })}

@@ -3,7 +3,6 @@ import { Linking, View } from 'react-native';
 import { ActivityIndicator, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 
 import { translate as toChinese, TranslationLimit } from '../lib/translate';
-import { FadeIn } from './FadeIn';
 import { BigButton } from './ui';
 
 const shorten = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
@@ -72,7 +71,7 @@ export function Bullets({ title, points, limit = 4, translate }: {
               <Text variant="bodyLarge" style={{ color: colors.primary }}>●</Text>
               <Text variant="bodyLarge" style={{ flex: 1, opacity: language === 'zh' && !translated ? 0.5 : 1 }}>{translated ?? point}</Text>
             </View>
-          </FadeIn>
+          </View>
         );
       })}
       {busy && <ActivityIndicator accessibilityLabel="翻譯中" />}

@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { View, View as Band } from 'react-native';
+import { View } from 'react-native';
 import { Chip, Text } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
-import { FadeIn } from '../components/FadeIn';
 import { BigButton, ChoiceChip, PillSummary, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
 import { stockText } from '../lib/doses';
@@ -37,12 +36,10 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
           ))}
         </View>
       )}
-      {shown.map((m, index) => (
-        <FadeIn key={m.id} delay={Math.min(index, 5) * 60}>
+      {shown.map((m) => (
+        <View key={m.id}>
           <Card onPress={() => onEdit(m)} accessibilityLabel={`編輯${m.name}`}>
-            {/* A band in the pill's own color makes each medicine easy to pick out. */}
-            <Band style={{ height: 12, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: m.color === 'White' ? '#b8c7c7' : PILL_COLORS[m.color] }} />
-            <Card.Content style={[styles.stack, { paddingTop: 12 }]}>
+            <Card.Content style={styles.stack}>
               <PillSummary medicine={m} title={m.name} />
               <View style={styles.row}>
                 <Chip icon="calendar">{describeSchedule(m, new Date())}</Chip>
@@ -53,7 +50,7 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
               <Text variant="labelLarge">點一下可編輯</Text>
             </Card.Content>
           </Card>
-        </FadeIn>
+        </View>
       ))}
       {canExportCalendar && (
         <>

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Appointment, WaterLog } from './daily';
+import type { Appointment } from './daily';
 import { cleanData } from './backup';
 import type { Measurement, Profile } from './health';
 import { cleanSettings, DEFAULT_SETTINGS, type Settings } from './settings';
@@ -13,7 +13,6 @@ export interface Data {
   log: DoseLog;
   measurements: Measurement[];
   profile: Profile;
-  water: WaterLog;
   appointments: Appointment[];
 }
 

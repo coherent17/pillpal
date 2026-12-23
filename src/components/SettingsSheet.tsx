@@ -3,7 +3,7 @@ import { Modal, ScrollView, View } from 'react-native';
 import { Appbar, SegmentedButtons, Switch, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { pickBackupFile, saveBackupFile } from '../lib/backupFile';
+import { canCopyBackup, copyBackupText, pickBackupFile, readBackupText, saveBackupFile } from '../lib/backupFile';
 import type { Settings, TextSize } from '../lib/settings';
 import type { Data } from '../lib/storage';
 import { BigButton, ChoiceChip, styles } from './ui';
@@ -28,6 +28,7 @@ export function SettingsSheet({ settings, data, initialTab = 'display', onChange
   const { colors } = useTheme();
   const [pending, setPending] = useState<Data | null>(null);
   const [message, setMessage] = useState('');
+  const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<'display' | 'reminders' | 'data'>(initialTab);
 
   async function attempt(action: () => Promise<void>) {
@@ -101,6 +102,13 @@ export function SettingsSheet({ settings, data, initialTab = 'display', onChange
               <Text variant="bodyLarge">換手機或清除瀏覽器資料前，請先備份。備份檔含有您的用藥資料，請妥善保管。</Text>
               <BigButton icon="download" onPress={() => attempt(() => saveBackupFile(data))}>備份我的資料</BigButton>
               <BigButton mode="outlined" icon="upload" onPress={() => attempt(async () => setPending(await pickBackupFile()))}>從備份檔還原</BigButton>
+              {canCopyBackup && (
+                <>
+                  <BigButton mode="contained-tonal" icon="content-copy" onPress={() => attempt(async () => { await copyBackupText(data); setCopied(true); })}>複製備份到剪貼簿</BigButton>
+                  {copied && <Text variant="titleMedium" style={{ color: colors.primary }}>已複製。到還原之前，請不要複製其他東西。</Text>}
+                  <BigButton mode="contained-tonal" icon="content-paste" onPress={() => attempt(async () => { setCopied(false); setPending(await readBackupText()); })}>從剪貼簿還原</BigButton>
+                </>
+              )}
               {pending && (
                 <>
                   <Text variant="titleMedium" style={{ color: colors.error }}>

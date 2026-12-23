@@ -79,8 +79,8 @@ export function StatusPill({ label, tone }: { label: string; tone: keyof typeof 
 export function Notice({ icon, tone, children }: { icon: ComponentProps<typeof MaterialCommunityIcons>['name']; tone: 'warn' | 'info'; children: ReactNode }) {
   const look = tone === 'warn' ? { background: '#fff0cf', ink: WARNING } : { background: '#e3f0f1', ink: '#00494b' };
   return (
-    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 14, backgroundColor: look.background }}>
-      <MaterialCommunityIcons name={icon} size={26} color={look.ink} />
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: look.background }}>
+      <MaterialCommunityIcons name={icon} size={22} color={look.ink} />
       <View style={{ flex: 1, gap: 2 }}>{children}</View>
     </View>
   );

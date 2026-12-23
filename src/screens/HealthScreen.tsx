@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
+import { IconButton, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Appointments } from '../components/Appointments';
+import { WeekChart } from '../components/WeekChart';
 import { TrendChart } from '../components/TrendChart';
 import { BigButton, ChoiceChip, styles } from '../components/ui';
 import { describeMeasurement, KINDS, readMeasurement, type Measurement, type MeasurementKind, type Profile } from '../lib/health';
@@ -31,6 +32,7 @@ function Records({ records, onAdd, onRemove }: {
   const [input, setInput] = useState(NO_INPUT);
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState('');
+  const [view, setView] = useState<'add' | 'trend'>('add');
   const mine = records.filter((r) => r.kind === kind).sort((a, b) => b.at.localeCompare(a.at));
   const info = KINDS[kind];
 
@@ -69,6 +71,12 @@ function Records({ records, onAdd, onRemove }: {
           );
         })}
       </View>
+      <SegmentedButtons
+        value={view}
+        onValueChange={(value) => setView(value as 'add' | 'trend')}
+        buttons={[{ value: 'add', label: '新增紀錄' }, { value: 'trend', label: '趨勢與紀錄' }]}
+      />
+      {view === 'add' && (
       <Card>
         <Card.Content style={styles.stack}>
           <Text variant="titleLarge">記一筆{info.label}</Text>
@@ -79,22 +87,32 @@ function Records({ records, onAdd, onRemove }: {
           <BigButton icon="content-save" onPress={save}>儲存紀錄</BigButton>
         </Card.Content>
       </Card>
+      )}
+      {view === 'trend' && (
       <Card>
         <Card.Content style={styles.stack}>
           <Text variant="titleLarge">趨勢</Text>
           <TrendChart records={mine} />
           {mine.slice(0, 10).map((r) => (
-            <View key={r.id} style={{ gap: 4 }}>
-              <Text variant="titleMedium">{describeMeasurement(r)}</Text>
-              <Text variant="bodyMedium">{new Date(r.at).toLocaleString('zh-TW')}</Text>
-              <BigButton mode="text" textColor={colors.error} onPress={() => (confirming === r.id ? onRemove(r.id) : setConfirming(r.id))}>
-                {confirming === r.id ? '再按一次即刪除' : '刪除'}
-              </BigButton>
+            <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderColor: colors.outlineVariant, paddingTop: 6 }}>
+              <View style={{ flex: 1 }}>
+                <Text variant="titleMedium" style={{ fontVariant: ['tabular-nums'] }}>{describeMeasurement(r)}</Text>
+                <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+                  {new Date(r.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </Text>
+              </View>
+              <IconButton
+                icon={confirming === r.id ? 'delete-alert' : 'delete-outline'}
+                iconColor={colors.error}
+                accessibilityLabel={confirming === r.id ? '再按一次即刪除' : '刪除'}
+                onPress={() => (confirming === r.id ? onRemove(r.id) : setConfirming(r.id))}
+              />
             </View>
           ))}
           <Text variant="bodyMedium">數值是否正常因人而異，請與您的醫師討論。</Text>
         </Card.Content>
       </Card>
+      )}
     </View>
   );
 }
@@ -174,11 +192,12 @@ export function HealthScreen({ data, onAddRecord, onRemoveRecord, onProfile, onA
       <SegmentedButtons
         value={section}
         onValueChange={setSection}
-        buttons={[{ value: 'records', label: '紀錄', icon: 'chart-line' }, { value: 'visits', label: '回診', icon: 'calendar' }, { value: 'card', label: '緊急卡', icon: 'card-account-details' }]}
+        buttons={[{ value: 'records', label: '數值' }, { value: 'history', label: '服藥' }, { value: 'visits', label: '回診' }, { value: 'card', label: '緊急卡' }]}
       />
       {section === 'records' && (
         <Records records={data.measurements} onAdd={onAddRecord} onRemove={onRemoveRecord} />
       )}
+      {section === 'history' && <WeekChart log={data.log} now={new Date()} />}
       {section === 'visits' && <Appointments list={data.appointments} onChange={onAppointments} />}
       {section === 'card' && <Emergency data={data} onProfile={onProfile} onNotice={onNotice} />}
     </View>

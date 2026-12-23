@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Button, Divider, Text, useTheme } from 'react-native-paper';
 
 import { AsNeeded } from '../components/AsNeeded';
@@ -11,13 +10,12 @@ import { Ring } from '../components/Ring';
 import { BigButton, Notice, StatusPill, styles } from '../components/ui';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
 import { runningLow, stockText } from '../lib/doses';
-import { dosesForDay, formatDay, groupByTime, nextStep, periodOf, weekHistory, type DoseGroup } from '../lib/schedule';
+import { dosesForDay, groupByTime, nextStep, periodOf, type DoseGroup } from '../lib/schedule';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
 import { streak } from '../lib/streak';
 import { spokenToday, todayReport } from '../lib/summary';
-import type { DoseLog } from '../lib/types';
 import { SUCCESS } from '../theme';
 
 type Mark = (keys: string[], taken: boolean) => void;
@@ -66,37 +64,6 @@ function GroupCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
   );
 }
 
-function Week({ log, now }: { log: DoseLog; now: Date }) {
-  const { colors } = useTheme();
-  const days = weekHistory(log, now);
-  const [picked, setPicked] = useState<string>();
-  const day = days.find((d) => d.key === picked) ?? days[days.length - 1];
-  const most = Math.max(1, ...days.map((d) => d.taken));
-
-  return (
-    <Card>
-      <Card.Content style={styles.stack}>
-        <Text variant="titleMedium" style={{ fontWeight: '700' }}>最近 7 天</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 104 }}>
-          {days.map((d) => (
-            <Pressable
-              key={d.key}
-              accessibilityRole="button"
-              accessibilityLabel={`${formatDay(d.date)}，吃了 ${d.taken} 次`}
-              onPress={() => setPicked(d.key)}
-              style={{ alignItems: 'center', gap: 6, minWidth: 40 }}
-            >
-              <View style={{ width: 22, height: 8 + (d.taken / most) * 56, borderRadius: 6, backgroundColor: d.key === day.key ? colors.primary : colors.primaryContainer }} />
-              <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{d.date.getDate()}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text variant="bodyLarge">{formatDay(day.date)}：吃了 {day.taken} 次藥</Text>
-      </Card.Content>
-    </Card>
-  );
-}
-
 export function TodayScreen({ data, now, onMark, onAdd, onNotice }: {
   data: Data;
   now: Date;
@@ -131,7 +98,7 @@ export function TodayScreen({ data, now, onMark, onAdd, onNotice }: {
     <View style={styles.stack}>
       <Card>
         <Card.Content style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-          <Ring done={taken} total={doses.length} />
+          <Ring done={taken} total={doses.length} size={84} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="titleLarge" style={{ fontWeight: '700' }}>
               {doses.length === 0 ? '今天沒有定時的藥' : left === 0 ? '今天都完成了' : `還有 ${left} 次要吃`}
@@ -157,21 +124,18 @@ export function TodayScreen({ data, now, onMark, onAdd, onNotice }: {
 
       {visit && (
         <Notice icon="hospital-building" tone="info">
-          <Text variant="titleMedium">{visit.title}：{countdown(visit.date, now)}</Text>
-          <Text variant="bodyMedium">{visit.date}，記得帶健保卡和藥袋。</Text>
+          <Text variant="titleSmall">{visit.title}：{countdown(visit.date, now)}（{visit.date.slice(5).replace('-', '/')}），記得帶健保卡和藥袋</Text>
         </Notice>
       )}
       {low.length > 0 && (
         <Notice icon="package-variant" tone="warn">
-          <Text variant="titleMedium">藥快吃完了，請記得回診或領藥</Text>
-          {low.map((m) => <Text key={m.id} variant="bodyMedium">{m.name}：{stockText(m)}</Text>)}
+          <Text variant="titleSmall">藥快吃完了，請記得領藥：{low.map((m) => `${m.name} ${stockText(m)}`).join('、')}</Text>
         </Notice>
       )}
 
       {groups.map((group) => <GroupCard key={group.time} group={group} onMark={onMark} />)}
 
       <AsNeeded medicines={medicines} log={log} now={now} onMark={onMark} />
-      <Week log={log} now={now} />
     </View>
   );
 }

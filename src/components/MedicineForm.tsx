@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { Text, TextInput, useTheme } from 'react-native-paper';
+import { ScrollView, View } from 'react-native';
+import { SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { keepPhoto } from '../lib/photos';
 import { daysFromNow, parseDate } from '../lib/daily';
@@ -21,6 +21,8 @@ const QUICK_TIMES = [
   { label: '晚上', time: '18:00' },
   { label: '睡前', time: '21:00' },
 ];
+
+type Tab = 'drug' | 'look' | 'when' | 'more';
 
 type Repeat = 'daily' | 'weekdays' | 'interval' | 'asNeeded';
 
@@ -48,6 +50,7 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
   const [stockText, setStockText] = useState(initial.stock?.toString() ?? '');
   const [perDoseText, setPerDoseText] = useState(initial.perDose?.toString() ?? '1');
   const [confirming, setConfirming] = useState(false);
+  const [tab, setTab] = useState<Tab>('drug');
   // Suggestions only appear once the user has typed, not for the name already saved.
   const [typed, setTyped] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>(
@@ -75,26 +78,31 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
     }
   }
 
+  function fail(message: string, where: Tab) {
+    setTab(where);
+    setError(message);
+  }
+
   function save() {
     const asNeeded = repeat === 'asNeeded';
     const entries = asNeeded ? [] : splitTimes(timesText);
     const times = entries.map(parseTime);
-    if (!medicine.name.trim()) return setError('請輸入藥品名稱。');
-    if (!asNeeded && (entries.length === 0 || times.includes(null))) return setError('請以 24 小時制輸入時間，例如 08:00, 20:00。');
-    if (repeat === 'weekdays' && !medicine.weekdays?.length) return setError('請選擇星期幾要吃。');
+    if (!medicine.name.trim()) return fail('請輸入藥品名稱。', 'drug');
+    if (!asNeeded && (entries.length === 0 || times.includes(null))) return fail('請以 24 小時制輸入時間，例如 08:00, 20:00。', 'when');
+    if (repeat === 'weekdays' && !medicine.weekdays?.length) return fail('請選擇星期幾要吃。', 'when');
     const everyDays = Number(everyText);
-    if (repeat === 'interval' && !(Number.isInteger(everyDays) && everyDays >= 2 && everyDays <= 365)) return setError('間隔天數請輸入 2 到 365。');
+    if (repeat === 'interval' && !(Number.isInteger(everyDays) && everyDays >= 2 && everyDays <= 365)) return fail('間隔天數請輸入 2 到 365。', 'when');
     const now = new Date();
     // A date already saved keeps its year; a newly typed "12/20" means the next one.
     const startDate = repeat === 'interval' ? (startText.trim() ? parseDate(startText, now) : dateKey(now)) : undefined;
-    if (startDate === null) return setError('開始日期請輸入像 12/20 的格式。');
+    if (startDate === null) return fail('開始日期請輸入像 12/20 的格式。', 'when');
     const endDate = !asNeeded && endText.trim() ? parseDate(endText, now) : undefined;
-    if (endDate === null) return setError('結束日期請輸入像 12/20 的格式。');
-    if (startDate && endDate && endDate < startDate) return setError('結束日期不能早於開始日期。');
+    if (endDate === null) return fail('結束日期請輸入像 12/20 的格式。', 'when');
+    if (startDate && endDate && endDate < startDate) return fail('結束日期不能早於開始日期。', 'when');
     const stock = stockText.trim() ? Number(stockText) : undefined;
     const perDose = Number(perDoseText || 1);
-    if (stock !== undefined && !(stock >= 0 && stock <= 10000)) return setError('剩餘數量請輸入 0 以上的數字。');
-    if (!(perDose > 0 && perDose <= 100)) return setError('每次用量請輸入大於 0 的數字。');
+    if (stock !== undefined && !(stock >= 0 && stock <= 10000)) return fail('剩餘數量請輸入 0 以上的數字。', 'more');
+    if (!(perDose > 0 && perDose <= 100)) return fail('每次用量請輸入大於 0 的數字。', 'more');
     onSave({
       ...medicine,
       name: medicine.name.trim(),
@@ -115,7 +123,15 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
   }
 
   return (
-    <View style={styles.stack}>
+    <View style={{ flex: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.stack, { padding: 16, paddingTop: 8, width: '100%', maxWidth: 640, alignSelf: 'center' }]}>
+        <SegmentedButtons
+          value={tab}
+          onValueChange={(value) => setTab(value as Tab)}
+          buttons={[{ value: 'drug', label: '藥品' }, { value: 'look', label: '外觀' }, { value: 'when', label: '時間' }, { value: 'more', label: '更多' }]}
+        />
+        {tab === 'drug' && (
+          <>
       <TextInput
         mode="outlined"
         label="藥品名稱（打字會自動查詢）"
@@ -145,6 +161,35 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
         ))}
       </View>
       <TextInput mode="outlined" label="劑量（例如：1 顆）" value={medicine.dose} onChangeText={(dose) => set({ dose })} />
+      <Text variant="titleMedium">飯前還是飯後？</Text>
+      <View style={styles.row}>
+        {MEALS.map((meal) => (
+          <ChoiceChip key={meal} label={meal} selected={medicine.meal === meal} onPress={() => set({ meal: medicine.meal === meal ? undefined : meal })} />
+        ))}
+      </View>
+          </>
+        )}
+        {tab === 'look' && (
+          <>
+      <Text variant="titleMedium">顏色</Text>
+      <ColorPicker selected={medicine.color} onSelect={(color) => set({ color })} />
+      <Text variant="titleMedium">形狀</Text>
+      <View style={styles.row}>
+        {PILL_SHAPES.map((shape) => (
+          <ChoiceChip key={shape} label={SHAPE_LABELS[shape]} selected={medicine.shape === shape} onPress={() => set({ shape })} />
+        ))}
+      </View>
+      <View style={styles.center}>
+        <PillAvatar medicine={medicine} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <BigButton mode="outlined" icon="camera" style={{ flex: 1 }} onPress={() => pickPhoto(true)}>拍照</BigButton>
+        <BigButton mode="outlined" icon="image" style={{ flex: 1 }} onPress={() => pickPhoto(false)}>選擇相片</BigButton>
+      </View>
+          </>
+        )}
+        {tab === 'when' && (
+          <>
       <Text variant="titleMedium">哪幾天要吃？</Text>
       <View style={styles.row}>
         {REPEATS.map(({ value, label }) => (
@@ -180,6 +225,14 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
             ))}
           </View>
           <TextInput mode="outlined" label="服用時間（例如：08:00, 20:00）" value={timesText} onChangeText={setTimesText} />
+        </>
+      )}
+          </>
+        )}
+        {tab === 'more' && (
+          <>
+            {repeat !== 'asNeeded' && (
+              <>
           <Text variant="titleMedium">要吃到什麼時候？</Text>
           <View style={styles.row}>
             <ChoiceChip label="一直吃" selected={!endText.trim()} onPress={() => setEndText('')} />
@@ -189,40 +242,28 @@ export function MedicineForm({ initial, onSave, onCancel, onDelete, onFindDrug }
             })}
           </View>
           <TextInput mode="outlined" label="最後一天（可不填，例如 12/20）" value={endText} onChangeText={setEndText} />
-        </>
-      )}
-      <Text variant="titleMedium">飯前還是飯後？</Text>
-      <View style={styles.row}>
-        {MEALS.map((meal) => (
-          <ChoiceChip key={meal} label={meal} selected={medicine.meal === meal} onPress={() => set({ meal: medicine.meal === meal ? undefined : meal })} />
-        ))}
-      </View>
+              </>
+            )}
       <Text variant="titleMedium">剩幾顆？（填了會提醒您領藥）</Text>
       <TextInput mode="outlined" label="目前剩餘數量（可不填）" keyboardType="decimal-pad" value={stockText} onChangeText={setStockText} />
       <TextInput mode="outlined" label="每次用掉幾顆" keyboardType="decimal-pad" value={perDoseText} onChangeText={setPerDoseText} />
-      <Text variant="titleMedium">顏色</Text>
-      <ColorPicker selected={medicine.color} onSelect={(color) => set({ color })} />
-      <Text variant="titleMedium">形狀</Text>
-      <View style={styles.row}>
-        {PILL_SHAPES.map((shape) => (
-          <ChoiceChip key={shape} label={SHAPE_LABELS[shape]} selected={medicine.shape === shape} onPress={() => set({ shape })} />
-        ))}
-      </View>
-      <View style={styles.center}>
-        <PillAvatar medicine={medicine} />
-      </View>
-      <BigButton mode="outlined" icon="camera" onPress={() => pickPhoto(true)}>拍照</BigButton>
-      <BigButton mode="outlined" icon="image" onPress={() => pickPhoto(false)}>選擇相片</BigButton>
       <TextInput mode="outlined" label="備註" value={medicine.notes} onChangeText={(notes) => set({ notes })} multiline />
-      {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: colors.error }}>{error}</Text>}
-      <BigButton icon="content-save" onPress={save}>儲存</BigButton>
-      <BigButton mode="text" onPress={onCancel}>取消</BigButton>
       {onDelete && (
         // Two taps to delete; native alert dialogs do not work on web.
         <BigButton mode={confirming ? 'contained' : 'text'} buttonColor={confirming ? colors.error : undefined} textColor={confirming ? colors.onError : colors.error} icon="delete" onPress={confirming ? onDelete : () => setConfirming(true)}>
           {confirming ? '再按一次即刪除' : '刪除'}
         </BigButton>
       )}
+          </>
+        )}
+      </ScrollView>
+      <View style={{ padding: 16, paddingTop: 10, gap: 8, borderTopWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors.surface }}>
+        {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: colors.error }}>{error}</Text>}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <BigButton mode="outlined" style={{ flex: 1 }} onPress={onCancel}>取消</BigButton>
+          <BigButton icon="content-save" style={{ flex: 2 }} onPress={save}>儲存</BigButton>
+        </View>
+      </View>
     </View>
   );
 }

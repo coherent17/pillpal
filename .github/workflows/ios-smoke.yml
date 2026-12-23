@@ -4,7 +4,7 @@ name: iPhone smoke test
 on:
   workflow_dispatch:
   push:
-    branches: ['feature/native-tests']
+    branches: ['feature/ios-recheck']
 
 permissions:
   contents: read

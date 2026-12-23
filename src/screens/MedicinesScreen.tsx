@@ -1,9 +1,10 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Chip, Text } from 'react-native-paper';
+import { Chip, Text, useTheme } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
-import { BigButton, ChoiceChip, PillSummary, styles } from '../components/ui';
+import { BigButton, ChoiceChip, PillAvatar, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
 import { stockText } from '../lib/doses';
 import { describeSchedule } from '../lib/schedule';
@@ -16,6 +17,7 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
   onAdd: () => void;
   onEdit: (medicine: Medicine) => void;
 }) {
+  const colors = useTheme().colors;
   const [filter, setFilter] = useState<PillColor | null>(null);
   const used = (Object.keys(PILL_COLORS) as PillColor[]).filter((c) => medicines.some((m) => m.color === c));
   const active = filter && used.includes(filter) ? filter : null;
@@ -39,14 +41,21 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
       {shown.map((m) => (
         <View key={m.id}>
           <Card onPress={() => onEdit(m)} accessibilityLabel={`編輯${m.name}`}>
-            <Card.Content style={styles.stack}>
-              <PillSummary medicine={m} title={m.name} />
-              <View style={styles.row}>
-                <Chip icon="calendar">{describeSchedule(m, new Date())}</Chip>
-                {m.times.map((time) => <Chip key={time} icon="clock-outline">{time}</Chip>)}
+            <Card.Content style={{ gap: 10, padding: 14 }}>
+              <View style={styles.summary}>
+                <PillAvatar medicine={m} size={52} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="titleMedium" style={{ fontWeight: '700' }}>{m.name}</Text>
+                  <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+                    {[m.dose, m.meal, m.stock !== undefined ? stockText(m) : ''].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={26} color={colors.outline} />
               </View>
-              {m.stock !== undefined && <Text variant="titleMedium">{stockText(m)}</Text>}
-              {!!m.notes && <Text variant="bodyLarge" numberOfLines={2}>{m.notes}</Text>}
+              <View style={[styles.row, { gap: 6 }]}>
+                <Chip compact icon="calendar">{describeSchedule(m, new Date())}</Chip>
+                {m.times.map((time) => <Chip compact key={time} icon="clock-outline">{time}</Chip>)}
+              </View>
             </Card.Content>
           </Card>
         </View>

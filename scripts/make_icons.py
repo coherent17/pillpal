@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Draws the PillPal icon and logo as SVG and renders them to PNG with Chrome's headless mode.
 
-The mark is a two-tone capsule (white and amber, like the mascot) inside a progress ring, so it
-reads as "medicine" and "on schedule" at a glance. Set CHROME to a browser if it is not found.
+The mark is a friendly alarm clock with a capsule on its face, so it reads as "medicine reminder" at a glance. Set CHROME to a browser if it is not found.
 Needs no Python packages.
 """
 import math
@@ -18,13 +17,15 @@ import zlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 C = 512  # the middle of the 1024 canvas
 
-TEAL_LIGHT, TEAL_DEEP = "#0b9c98", "#00404c"
+TEAL_LIGHT, TEAL_DEEP = "#2bd0c4", "#00778a"
+INK = "#1b2b30"
+CX, CY = 512, 548  # the middle of the clock face
 
 
 def point(radius, degrees):
-    """A point on the ring, with 0 degrees at the top and angles increasing clockwise."""
+    """A point on the clock face, with 0 degrees at the top and angles increasing clockwise."""
     angle = math.radians(degrees - 90)
-    return C + radius * math.cos(angle), C + radius * math.sin(angle)
+    return CX + radius * math.cos(angle), CY + radius * math.sin(angle)
 
 
 def background():
@@ -33,80 +34,67 @@ def background():
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="{TEAL_LIGHT}"/><stop offset="1" stop-color="{TEAL_DEEP}"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.36" cy="0.3" r="0.75">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/>
+    <radialGradient id="glow" cx="0.3" cy="0.25" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.38"/><stop offset="0.7" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
-  <g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3">
-    <circle cx="{C}" cy="{C}" r="470"/><circle cx="{C}" cy="{C}" r="410"/>
-  </g>"""
+  <rect width="1024" height="1024" fill="url(#glow)"/>"""
 
 
 def symbol(mono=False):
-    """The ring and capsule, centred, inside a circle of radius about 331."""
-    ink = "#ffffff"
-    ticks = "".join(
-        f'<line x1="{point(256, d)[0]:.1f}" y1="{point(256, d)[1]:.1f}" x2="{point(256 + (30 if d % 90 == 0 else 18), d)[0]:.1f}" '
-        f'y2="{point(256 + (30 if d % 90 == 0 else 18), d)[1]:.1f}"/>'
-        for d in range(0, 360, 30)
-    )
-    end = point(318, 270)
-    start = point(318, 0)
-    ring = f"""
-  <circle cx="{C}" cy="{C}" r="318" fill="none" stroke="{ink}" stroke-opacity="{0.35 if mono else 0.16}" stroke-width="26"/>
-  <path d="M {start[0]:.1f} {start[1]:.1f} A 318 318 0 1 1 {end[0]:.1f} {end[1]:.1f}" fill="none"
-        stroke="{ink if mono else 'url(#arc)'}" stroke-width="26" stroke-linecap="round"
-        />
-  <g stroke="{ink}" stroke-opacity="{0.55 if mono else 0.4}" stroke-width="7" stroke-linecap="round">{ticks}</g>"""
-    knob = "" if mono else f"""
-  <circle cx="{end[0]:.1f}" cy="{end[1]:.1f}" r="34" fill="#ffc148" fill-opacity="0.35"/>
-  <circle cx="{end[0]:.1f}" cy="{end[1]:.1f}" r="19" fill="#ffffff"/>"""
+    """A cute alarm clock with a capsule on its face. It fits in a box about 670 wide and 790 high, around (512, 542)."""
     if mono:
-        capsule = f"""
-  <g transform="rotate(-45 {C} {C})">
-    <path fill="{ink}" fill-rule="evenodd" d="M 391 417 H 506 V 607 H 391 A 95 95 0 0 1 391 417 Z"/>
-    <path fill="{ink}" d="M 518 417 H 633 A 95 95 0 0 1 633 607 H 518 Z"/>
-  </g>"""
-    else:
-        capsule = f"""
-  <g filter="url(#drop)">
-    <g transform="rotate(-45 {C} {C})">
-      <clipPath id="pill"><rect x="296" y="417" width="432" height="190" rx="95"/></clipPath>
-      <g clip-path="url(#pill)">
-        <rect x="296" y="417" width="216" height="190" fill="url(#white)"/>
-        <rect x="512" y="417" width="216" height="190" fill="url(#amber)"/>
-        <rect x="296" y="512" width="432" height="95" fill="url(#shade)"/>
-        <rect x="508" y="417" width="8" height="190" fill="#00404c" fill-opacity="0.22"/>
-        <rect x="334" y="435" width="324" height="19" rx="9.5" fill="#ffffff" fill-opacity="0.6"/>
-        <circle cx="686" cy="445" r="9.5" fill="#ffffff" fill-opacity="0.55"/>
-      </g>
-    </g>
-  </g>"""
-    defs = "" if mono else """
+        ticks = "".join(
+            f'<line x1="{point(205, d)[0]:.0f}" y1="{point(205, d)[1]:.0f}" x2="{point(240, d)[0]:.0f}" y2="{point(240, d)[1]:.0f}" '
+            f'stroke="#fff" stroke-width="{14 if d % 90 == 0 else 9}" stroke-linecap="round"/>' for d in range(0, 360, 30))
+        return f"""
+  <defs><mask id="face"><rect width="1024" height="1024" fill="#fff"/><circle cx="{CX}" cy="{CY}" r="268" fill="#000"/></mask></defs>
+  <g fill="#fff" stroke="#fff" stroke-linecap="round">
+    <circle cx="290" cy="262" r="112" stroke="none"/><circle cx="734" cy="262" r="112" stroke="none"/>
+    <line x1="330" y1="820" x2="262" y2="906" stroke-width="56"/><line x1="694" y1="820" x2="762" y2="906" stroke-width="56"/>
+    <circle cx="{CX}" cy="{CY}" r="340" stroke="none" mask="url(#face)"/>
+  </g>
+  {ticks}
+  <g transform="rotate(-38 512 576)" fill="#fff"><rect x="372" y="508" width="280" height="136" rx="68"/></g>"""
+    ticks = "".join(
+        f'<line x1="{point(205, d)[0]:.0f}" y1="{point(205, d)[1]:.0f}" x2="{point(240, d)[0]:.0f}" y2="{point(240, d)[1]:.0f}" '
+        f'stroke="#ffb02e" stroke-width="{13 if d % 90 == 0 else 8}" stroke-linecap="round"/>' for d in range(0, 360, 30))
+    return f"""
   <defs>
-    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff9f1a"/>
-    </linearGradient>
-    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cde3e6"/>
-    </linearGradient>
-    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#f08f0e"/>
-    </linearGradient>
-    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#00262e" stop-opacity="0"/><stop offset="1" stop-color="#00262e" stop-opacity="0.22"/>
-    </linearGradient>
-    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%">
-      <feDropShadow dx="0" dy="26" stdDeviation="26" flood-color="#00212a" flood-opacity="0.5"/>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdc7e"/><stop offset="1" stop-color="#ffa92a"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6eaec"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34cfc4"/><stop offset="1" stop-color="#00928f"/></linearGradient>
+    <filter id="drop" x="-40%" y="-30%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="28" stdDeviation="26" flood-color="#00262f" flood-opacity="0.42"/>
     </filter>
-  </defs>"""
-    return defs + ring + knob + capsule
+  </defs>
+  <g filter="url(#drop)">
+    <circle cx="290" cy="262" r="112" fill="#f29a12"/><circle cx="734" cy="262" r="112" fill="#f29a12"/>
+    <circle cx="290" cy="262" r="62" fill="#ffc24d" fill-opacity="0.55"/><circle cx="734" cy="262" r="62" fill="#ffc24d" fill-opacity="0.55"/>
+    <line x1="330" y1="820" x2="262" y2="906" stroke="#f29a12" stroke-width="56" stroke-linecap="round"/>
+    <line x1="694" y1="820" x2="762" y2="906" stroke="#f29a12" stroke-width="56" stroke-linecap="round"/>
+    <circle cx="{CX}" cy="{CY}" r="340" fill="url(#amber)"/>
+    <circle cx="{CX}" cy="{CY}" r="274" fill="url(#white)"/>
+  </g>
+  {ticks}
+  <g transform="rotate(-38 512 576)">
+    <clipPath id="pill"><rect x="372" y="508" width="280" height="136" rx="68"/></clipPath>
+    <g clip-path="url(#pill)">
+      <rect x="372" y="508" width="140" height="136" fill="url(#teal)"/><rect x="512" y="508" width="140" height="136" fill="url(#amber)"/>
+      <rect x="404" y="522" width="190" height="14" rx="7" fill="#ffffff" fill-opacity="0.6"/>
+      <rect x="508" y="508" width="7" height="136" fill="#00262f" fill-opacity="0.15"/>
+    </g>
+  </g>
+  <g transform="translate(512 392)">
+    <circle cx="-34" cy="0" r="11" fill="{INK}"/><circle cx="34" cy="0" r="11" fill="{INK}"/>
+    <path d="M -16 20 Q 0 36 16 20" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>
+  </g>"""
 
 
 def svg(size, *, scale=1.0, bg=True, mono=False, rounded=False):
-    inner = f'<g transform="translate({C} {C}) scale({scale}) translate({-C} {-C})">{symbol(mono)}</g>'
+    # The clock is drawn around (512, 542), so it is moved to the middle of the canvas first.
+    inner = f'<g transform="translate({C} {C}) scale({scale}) translate({-C} -542)">{symbol(mono)}</g>'
     body = (background() if bg else "") + inner
     if rounded:
         body = f'<clipPath id="mask"><rect width="1024" height="1024" rx="229"/></clipPath><g clip-path="url(#mask)">{body}</g>'
@@ -132,21 +120,21 @@ BANNER = """<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" vi
 
 def banner():
     # The icon is drawn in the same 1024 space, so it is embedded as it is.
-    return BANNER.replace("{icon}", background() + symbol())
+    return BANNER.replace("{icon}", background() + f'<g transform="translate(512 512) scale(0.92) translate(-512 -542)">{symbol()}</g>')
 
 
 # What to produce: path, SVG, pixel size, keep transparency.
 def targets():
     return [
-        ("assets/icon.png", svg(1024, scale=1.12), 1024, False),
-        ("assets/adaptive-foreground.png", svg(1024, bg=False), 1024, True),
+        ("assets/icon.png", svg(1024, scale=0.95), 1024, False),
+        ("assets/adaptive-foreground.png", svg(1024, bg=False, scale=0.64), 1024, True),
         ("assets/adaptive-background.png", f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">{background()}</svg>', 1024, False),
-        ("assets/adaptive-monochrome.png", svg(1024, bg=False, mono=True), 1024, True),
-        ("assets/favicon.png", svg(48, scale=1.25), 48, False),
-        ("public/icons/icon-192.png", svg(192, scale=1.0), 192, False),
-        ("public/icons/icon-512.png", svg(512, scale=1.0), 512, False),
-        ("public/icons/apple-touch-icon.png", svg(180, scale=1.12), 180, False),
-        ("docs/logo.png", svg(512, scale=1.12, rounded=True), 512, True),
+        ("assets/adaptive-monochrome.png", svg(1024, bg=False, mono=True, scale=0.64), 1024, True),
+        ("assets/favicon.png", svg(48, scale=1.02), 48, False),
+        ("public/icons/icon-192.png", svg(192, scale=0.9), 192, False),
+        ("public/icons/icon-512.png", svg(512, scale=0.9), 512, False),
+        ("public/icons/apple-touch-icon.png", svg(180, scale=0.95), 180, False),
+        ("docs/logo.png", svg(512, scale=0.95, rounded=True), 512, True),
     ]
 
 

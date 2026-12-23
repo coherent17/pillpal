@@ -5,7 +5,7 @@ name: Update test
 on:
   workflow_dispatch:
   push:
-    branches: ['feature/update-and-icon']
+    branches: ['feature/redesign']
 
 permissions:
   contents: read

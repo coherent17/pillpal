@@ -194,15 +194,13 @@ function Main() {
           {/* Clips the page slide-in: on phones, overflow to the right widens the whole web page. */}
           <View style={{ flex: 1, overflow: 'hidden' }}>
             {data && editing && (
-              <Page>
-                <MedicineForm
-                  initial={editing}
-                  onSave={save}
-                  onCancel={() => setEditing(null)}
-                  onFindDrug={data.medicines.some((m) => m.id === editing.id) ? undefined : () => { setEditing(null); setTab('Search'); }}
-                  onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
-                />
-              </Page>
+              <MedicineForm
+                initial={editing}
+                onSave={save}
+                onCancel={() => setEditing(null)}
+                onFindDrug={data.medicines.some((m) => m.id === editing.id) ? undefined : () => { setEditing(null); setTab('Search'); }}
+                onDelete={data.medicines.some((m) => m.id === editing.id) ? () => remove(editing.id) : undefined}
+              />
             )}
             {data && TABS.filter((t) => visited.includes(t.key)).map(({ key }) => (
               <Page key={key} hidden={!!editing || tab !== key}>

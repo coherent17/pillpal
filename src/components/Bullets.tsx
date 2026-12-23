@@ -3,7 +3,6 @@ import { Linking, View } from 'react-native';
 import { ActivityIndicator, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 
 import { translate as toChinese, TranslationLimit } from '../lib/translate';
-import { FadeIn } from './FadeIn';
 import { BigButton } from './ui';
 
 const shorten = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
@@ -67,12 +66,10 @@ export function Bullets({ title, points, limit = 4, translate }: {
       {visible.map((point, index) => {
         const translated = language === 'zh' ? chinese[point] : undefined;
         return (
-          <FadeIn key={`${index}-${translated ? 'zh' : 'en'}`}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View key={`${index}-${translated ? 'zh' : 'en'}`} style={{ flexDirection: 'row', gap: 8 }}>
               <Text variant="bodyLarge" style={{ color: colors.primary }}>●</Text>
               <Text variant="bodyLarge" style={{ flex: 1, opacity: language === 'zh' && !translated ? 0.5 : 1 }}>{translated ?? point}</Text>
-            </View>
-          </FadeIn>
+          </View>
         );
       })}
       {busy && <ActivityIndicator accessibilityLabel="翻譯中" />}
@@ -85,7 +82,7 @@ export function Bullets({ title, points, limit = 4, translate }: {
           <BigButton
             mode="text"
             icon="open-in-new"
-            onPress={() => Linking.openURL(`https://translate.google.com/?sl=en&tl=zh-TW&op=translate&text=${encodeURIComponent(visible.join('\n').slice(0, 1500))}`)}
+            onPress={() => Linking.openURL(`https://translate.google.com/?sl=en&tl=zh-TW&op=translate&text=${encodeURIComponent(visible.join('\n').slice(0, 1500))}`).catch(() => {})}
           >
             改用 Google 翻譯（開新頁面）
           </BigButton>

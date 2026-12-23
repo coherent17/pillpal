@@ -1,5 +1,3 @@
-import type { Outfit } from './badges';
-
 export const TEXT_SIZES = { normal: 1.2, large: 1.4, huge: 1.6 } as const;
 
 export type TextSize = keyof typeof TEXT_SIZES;
@@ -13,10 +11,18 @@ export interface Settings {
   voice?: string;
   textSize: TextSize;
   highContrast: boolean;
-  /** The animation shown after taking a dose. */
-  celebrate: boolean;
-  /** What the mascot is wearing. */
-  outfit: Outfit;
 }
 
-export const DEFAULT_SETTINGS: Settings = { easy: false, followUp: true, textSize: 'normal', highContrast: false, celebrate: true, outfit: 'none' };
+export const DEFAULT_SETTINGS: Settings = { easy: false, followUp: true, textSize: 'normal', highContrast: false };
+
+/** Settings read from storage, with anything unexpected replaced by the default. */
+export function cleanSettings(raw: any): Settings {
+  const flag = (key: 'easy' | 'followUp' | 'highContrast') => (typeof raw?.[key] === 'boolean' ? raw[key] : DEFAULT_SETTINGS[key]);
+  return {
+    easy: flag('easy'),
+    followUp: flag('followUp'),
+    highContrast: flag('highContrast'),
+    textSize: Object.keys(TEXT_SIZES).includes(raw?.textSize) ? raw.textSize : DEFAULT_SETTINGS.textSize,
+    ...(typeof raw?.voice === 'string' && raw.voice ? { voice: raw.voice } : {}),
+  };
+}

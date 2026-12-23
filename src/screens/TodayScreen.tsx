@@ -1,73 +1,46 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Animated, View } from 'react-native';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Pressable, View } from 'react-native';
+import { Button, Divider, Text, useTheme } from 'react-native-paper';
 
 import { AsNeeded } from '../components/AsNeeded';
+import { Card } from '../components/Card';
 import { DoseRows } from '../components/DoseRows';
 import { EmptyState } from '../components/EmptyState';
-import { FadeIn } from '../components/FadeIn';
-import { Garden } from '../components/Garden';
-import { Achievements } from '../components/Achievements';
-import { Mascot } from '../components/Mascot';
-import { WaterCard } from '../components/WaterCard';
-import { PressableScale } from '../components/PressableScale';
 import { Ring } from '../components/Ring';
-import { SKY_COLORS, SkyArt, skyAt } from '../components/SkyArt';
-import { BigButton, PillSummary, styles } from '../components/ui';
-import { dateKey, dosesForDay, formatDay, greeting, groupByTime, nextStep, periodOf, weekHistory, type Dose, type DoseGroup, type Period } from '../lib/schedule';
-import type { Outfit } from '../lib/badges';
-import { moodFor } from '../lib/cheer';
+import { BigButton, Notice, StatusPill, styles } from '../components/ui';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
 import { runningLow, stockText } from '../lib/doses';
-import { useGlide, useLoop } from '../lib/useMotion';
+import { dosesForDay, formatDay, groupByTime, nextStep, periodOf, weekHistory, type DoseGroup } from '../lib/schedule';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
+import { streak } from '../lib/streak';
 import { spokenToday, todayReport } from '../lib/summary';
-import { PILL_COLORS, type DoseLog } from '../lib/types';
+import type { DoseLog } from '../lib/types';
 import { SUCCESS } from '../theme';
-
-const PERIOD_ICONS = {
-  凌晨: 'weather-night',
-  早上: 'weather-sunset-up',
-  中午: 'white-balance-sunny',
-  下午: 'weather-partly-cloudy',
-  晚上: 'weather-sunset-down',
-  睡前: 'bed',
-} as const satisfies Record<Period, string>;
-
-/** Draws the eye to a missed dose by breathing slowly. */
-function Overdue({ color }: { color: string }) {
-  const pulse = useLoop(800);
-  return (
-    <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
-      <Text variant="titleMedium" style={{ color: '#fff', backgroundColor: color, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, overflow: 'hidden' }}>
-        尚未服用
-      </Text>
-    </Animated.View>
-  );
-}
 
 type Mark = (keys: string[], taken: boolean) => void;
 
-/** Several medicines at the same time share one card and one button. */
+const timeStyle = { fontWeight: '700', fontVariant: ['tabular-nums'] } as const;
+
+/** All the medicines for one time of day: a card to record them, or a single line once they are taken. */
 function GroupCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
   const { colors } = useTheme();
   const { time, doses, status } = group;
   const open = doses.filter((d) => d.status !== 'taken');
+  const many = doses.length > 1;
 
   if (status === 'taken') {
     return (
-      <Card mode="contained" style={{ backgroundColor: '#e2f1e5' }}>
+      <Card mode="contained" style={{ backgroundColor: '#e8f3ea' }}>
         <Card.Content style={styles.summary}>
-          <MaterialCommunityIcons name="check-circle" size={40} color={SUCCESS} />
+          <MaterialCommunityIcons name="check-circle" size={32} color={SUCCESS} />
           <View style={{ flex: 1 }}>
-            <Text variant="titleLarge" style={{ color: SUCCESS }}>{doses.map((d) => d.medicine.name).join('、')}</Text>
-            <Text variant="bodyMedium">{time} 已服用 {doses.length} 種</Text>
+            <Text variant="titleMedium" style={{ color: SUCCESS, fontWeight: '700' }}>{doses.map((d) => d.medicine.name).join('、')}</Text>
+            <Text variant="bodyMedium">{time} 已服用{many ? ` ${doses.length} 種` : ''}</Text>
           </View>
-          <BigButton mode="text" onPress={() => onMark(doses.map((d) => d.key), false)}>復原</BigButton>
+          <Button onPress={() => onMark(doses.map((d) => d.key), false)}>復原</Button>
         </Card.Content>
       </Card>
     );
@@ -75,61 +48,22 @@ function GroupCard({ group, onMark }: { group: DoseGroup; onMark: Mark }) {
 
   const due = status === 'due';
   return (
-    <Card style={due && { borderWidth: 3, borderColor: colors.error }}>
+    <Card style={due ? { borderColor: colors.error, borderWidth: 1.5 } : undefined}>
       <Card.Content style={styles.stack}>
-        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-          <Text variant="headlineMedium">{time}</Text>
-          {due && <Overdue color={colors.error} />}
+        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap' }]}>
+          <View>
+            <Text variant="headlineMedium" style={timeStyle}>{time}</Text>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{periodOf(time)}{many ? ` · 一起吃 ${doses.length} 種` : ''}</Text>
+          </View>
+          <StatusPill label={due ? '尚未服用' : '待服用'} tone={due ? 'due' : 'wait'} />
         </View>
-        <Text variant="titleMedium">這個時間一起吃 {doses.length} 種藥</Text>
-        <DoseRows doses={doses} onMark={onMark} />
-        <BigButton icon="check-all" onPress={() => onMark(open.map((d) => d.key), true)}>
-          {open.length === doses.length ? `全部吃了（${open.length} 種）` : `其餘 ${open.length} 種吃了`}
+        <DoseRows doses={doses} toggles={many} onMark={onMark} />
+        <BigButton icon={many ? 'check-all' : 'check'} onPress={() => onMark(open.map((d) => d.key), true)}>
+          {!many ? '我吃了' : open.length === doses.length ? `全部吃了（${open.length} 種）` : `其餘 ${open.length} 種吃了`}
         </BigButton>
       </Card.Content>
     </Card>
   );
-}
-
-function DoseCard({ dose, onMark }: { dose: Dose; onMark: Mark }) {
-  const { colors } = useTheme();
-  const { key, medicine, time, status } = dose;
-
-  if (status === 'taken') {
-    // Finished doses shrink so the remaining ones are easier to find.
-    return (
-      <Card mode="contained" style={{ backgroundColor: '#e2f1e5' }}>
-        <Card.Content style={styles.summary}>
-          <MaterialCommunityIcons name="check-circle" size={40} color={SUCCESS} />
-          <View style={{ flex: 1 }}>
-            <Text variant="titleLarge" style={{ color: SUCCESS }}>{medicine.name}</Text>
-            <Text variant="bodyMedium">{time} 已服用</Text>
-          </View>
-          <BigButton mode="text" onPress={() => onMark([key], false)}>復原</BigButton>
-        </Card.Content>
-      </Card>
-    );
-  }
-
-  const due = status === 'due';
-  return (
-    <Card style={[{ borderLeftWidth: 10, borderLeftColor: medicine.color === 'White' ? '#8a9a9a' : PILL_COLORS[medicine.color] }, due && { borderWidth: 3, borderColor: colors.error, borderLeftColor: colors.error }]}>
-      <Card.Content style={styles.stack}>
-        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-          <Text variant="headlineMedium">{time}</Text>
-          {due && <Overdue color={colors.error} />}
-        </View>
-        <PillSummary medicine={medicine} title={medicine.name} />
-        <BigButton icon="check" onPress={() => onMark([key], true)}>我吃了</BigButton>
-      </Card.Content>
-    </Card>
-  );
-}
-
-function Bar({ share, active }: { share: number; active: boolean }) {
-  const { colors } = useTheme();
-  const height = useGlide(8 + share * 72);
-  return <View style={{ width: 22, height, borderRadius: 11, backgroundColor: active ? colors.primary : '#9fd8d4' }} />;
 }
 
 function Week({ log, now }: { log: DoseLog; now: Date }) {
@@ -142,19 +76,19 @@ function Week({ log, now }: { log: DoseLog; now: Date }) {
   return (
     <Card>
       <Card.Content style={styles.stack}>
-        <Text variant="titleLarge">最近 7 天</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text variant="titleMedium" style={{ fontWeight: '700' }}>最近 7 天</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 104 }}>
           {days.map((d) => (
-            <PressableScale
+            <Pressable
               key={d.key}
+              accessibilityRole="button"
               accessibilityLabel={`${formatDay(d.date)}，吃了 ${d.taken} 次`}
               onPress={() => setPicked(d.key)}
               style={{ alignItems: 'center', gap: 6, minWidth: 40 }}
             >
-              <Text variant="titleMedium">{d.taken}</Text>
-              <Bar share={d.taken / most} active={d.key === day.key} />
-              <Text variant="labelMedium">{d.date.getDate()}</Text>
-            </PressableScale>
+              <View style={{ width: 22, height: 8 + (d.taken / most) * 56, borderRadius: 6, backgroundColor: d.key === day.key ? colors.primary : colors.primaryContainer }} />
+              <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{d.date.getDate()}</Text>
+            </Pressable>
           ))}
         </View>
         <Text variant="bodyLarge">{formatDay(day.date)}：吃了 {day.taken} 次藥</Text>
@@ -163,11 +97,8 @@ function Week({ log, now }: { log: DoseLog; now: Date }) {
   );
 }
 
-export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAdd, onNotice }: {
+export function TodayScreen({ data, now, onMark, onAdd, onNotice }: {
   data: Data;
-  outfit: Outfit;
-  onOutfit: (outfit: Outfit) => void;
-  onWater: (change: number) => void;
   now: Date;
   onMark: Mark;
   onAdd: () => void;
@@ -178,9 +109,10 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAd
   const doses = dosesForDay(medicines, log, now);
   const groups = groupByTime(doses);
   const taken = doses.filter((d) => d.status === 'taken').length;
+  const left = doses.length - taken;
   const low = runningLow(medicines);
-  const sky = skyAt(now);
   const visit = upcoming(data.appointments, now).find((a) => daysUntil(a.date, now) <= 14);
+  const days = streak(log, now);
 
   async function tellFamily() {
     try {
@@ -192,93 +124,51 @@ export function TodayScreen({ data, now, outfit, onOutfit, onWater, onMark, onAd
   }
 
   if (medicines.length === 0) {
-    return <EmptyState icon="pill" title={`${greeting(now)}！`} message="先新增一種藥，我們就會幫您記得吃藥時間。" action="新增第一種藥" onAction={onAdd} />;
+    return <EmptyState icon="pill" title="還沒有藥品" message="先新增一種藥，我們就會幫您記得吃藥時間。" action="新增第一種藥" onAction={onAdd} />;
   }
 
   return (
     <View style={styles.stack}>
-      <FadeIn>
-        <LinearGradient
-          colors={SKY_COLORS[sky]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}
-        >
-          <SkyArt sky={sky} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text variant="headlineMedium" style={{ color: '#fff', fontWeight: '700' }}>
-                {greeting(now)}{data.profile.name ? `，${data.profile.name}` : ''}
-              </Text>
-              <Text variant="bodyLarge" style={{ color: '#fff' }}>{formatDay(now)}</Text>
-            </View>
-            <Ring done={taken} total={doses.length} />
+      <Card>
+        <Card.Content style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+          <Ring done={taken} total={doses.length} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="titleLarge" style={{ fontWeight: '700' }}>
+              {doses.length === 0 ? '今天沒有定時的藥' : left === 0 ? '今天都完成了' : `還有 ${left} 次要吃`}
+            </Text>
+            {left > 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{nextStep(doses, now)}</Text>}
+            {days > 0 && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <MaterialCommunityIcons name="fire" size={20} color="#c77700" />
+                <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>連續 {days} 天</Text>
+              </View>
+            )}
           </View>
-          <Mascot mood={moodFor(doses, now)} outfit={outfit} />
-          <Text variant="titleLarge" style={{ color: '#fff' }}>{nextStep(doses, now) || '今天沒有排定時間的藥'}</Text>
-          <View style={styles.row}>
-            <BigButton mode="contained" buttonColor="#ffffff" textColor="#004d4f" icon="volume-high" onPress={() => speak(spokenToday(data, now))}>唸給我聽</BigButton>
-            <BigButton mode="contained" buttonColor="#ffffff" textColor="#004d4f" icon="share-variant" onPress={tellFamily}>告訴家人</BigButton>
-          </View>
-        </LinearGradient>
-      </FadeIn>
+        </Card.Content>
+        <Divider />
+        <View style={{ flexDirection: 'row' }}>
+          <Button icon="volume-high" style={{ flex: 1, borderRadius: 0 }} contentStyle={{ minHeight: 52 }} onPress={() => speak(spokenToday(data, now))}>唸給我聽</Button>
+          <View style={{ width: 1, backgroundColor: colors.outlineVariant }} />
+          <Button icon="share-variant" style={{ flex: 1, borderRadius: 0 }} contentStyle={{ minHeight: 52 }} onPress={tellFamily}>告訴家人</Button>
+        </View>
+      </Card>
+
       {visit && (
-        <Card mode="contained" style={{ backgroundColor: '#ede7f6' }}>
-          <Card.Content style={{ gap: 4 }}>
-            <Text variant="titleLarge" style={{ color: '#311b6b' }}>🏥 {visit.title}：{countdown(visit.date, now)}</Text>
-            <Text variant="bodyLarge" style={{ color: '#311b6b' }}>{visit.date}，記得帶健保卡和藥袋。</Text>
-          </Card.Content>
-        </Card>
+        <Notice icon="hospital-building" tone="info">
+          <Text variant="titleMedium">{visit.title}：{countdown(visit.date, now)}</Text>
+          <Text variant="bodyMedium">{visit.date}，記得帶健保卡和藥袋。</Text>
+        </Notice>
       )}
       {low.length > 0 && (
-        <Card mode="contained" style={{ backgroundColor: '#ffe9bd' }}>
-          <Card.Content style={{ gap: 6 }}>
-            <Text variant="titleLarge">💊 藥快吃完了</Text>
-            {low.map((m) => <Text key={m.id} variant="bodyLarge">{m.name}：{stockText(m)}</Text>)}
-            <Text variant="bodyMedium">請記得回診或領藥。</Text>
-          </Card.Content>
-        </Card>
+        <Notice icon="package-variant" tone="warn">
+          <Text variant="titleMedium">藥快吃完了，請記得回診或領藥</Text>
+          {low.map((m) => <Text key={m.id} variant="bodyMedium">{m.name}：{stockText(m)}</Text>)}
+        </Notice>
       )}
-      {groups.map((group, index) => {
-        const period = periodOf(group.time);
-        const first = index === 0 || periodOf(groups[index - 1].time) !== period;
-        return (
-          <FadeIn key={group.time} delay={Math.min(index, 5) * 60}>
-            <View style={styles.stack}>
-              {first && (
-                <View style={[styles.row, { alignItems: 'center' }]}>
-                  <MaterialCommunityIcons name={PERIOD_ICONS[period]} size={28} color={colors.primary} />
-                  <Text variant="titleLarge">{period}</Text>
-                </View>
-              )}
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                {/* A timeline down the side shows how far through the day you are. */}
-                <View style={{ width: 20, alignItems: 'center' }}>
-                  <View style={{ width: 3, height: 22, backgroundColor: '#9fd8d4' }} />
-                  <MaterialCommunityIcons
-                    name={group.status === 'taken' ? 'check-circle' : group.status === 'due' ? 'alert-circle' : 'circle-outline'}
-                    size={20}
-                    color={group.status === 'taken' ? SUCCESS : group.status === 'due' ? colors.error : colors.primary}
-                  />
-                  <View style={{ width: 3, flex: 1, backgroundColor: '#9fd8d4' }} />
-                </View>
-                {/* The key restarts the animation when a dose changes between taken and not taken. */}
-                <View style={{ flex: 1 }}>
-                  <FadeIn key={group.status === 'taken' ? 'taken' : 'open'}>
-                    {group.doses.length > 1
-                      ? <GroupCard group={group} onMark={onMark} />
-                      : <DoseCard dose={group.doses[0]} onMark={onMark} />}
-                  </FadeIn>
-                </View>
-              </View>
-            </View>
-          </FadeIn>
-        );
-      })}
+
+      {groups.map((group) => <GroupCard key={group.time} group={group} onMark={onMark} />)}
+
       <AsNeeded medicines={medicines} log={log} now={now} onMark={onMark} />
-      <WaterCard cups={data.water[dateKey(now)] ?? 0} onChange={onWater} />
-      <Garden log={log} now={now} />
-      <Achievements data={data} now={now} outfit={outfit} onOutfit={onOutfit} />
       <Week log={log} now={now} />
     </View>
   );

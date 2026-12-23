@@ -1,12 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
-import { Card, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
+import { Linking, Pressable, View } from 'react-native';
+import { SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { Appointments } from '../components/Appointments';
-import { Breathing } from '../components/Breathing';
-import { FadeIn } from '../components/FadeIn';
-import { PressableScale } from '../components/PressableScale';
 import { TrendChart } from '../components/TrendChart';
 import { BigButton, ChoiceChip, styles } from '../components/ui';
 import { describeMeasurement, KINDS, readMeasurement, type Measurement, type MeasurementKind, type Profile } from '../lib/health';
@@ -16,16 +13,13 @@ import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
 import { emergencyText } from '../lib/summary';
+import { Card } from '../components/Card';
 
 const BLOOD_TYPES = ['A', 'B', 'O', 'AB', '不確定'];
 
 const NO_INPUT = { value: '', value2: '', pulse: '' };
 
-const LOOKS = {
-  bp: { icon: 'heart-pulse', tint: '#a8324a' },
-  sugar: { icon: 'water', tint: '#6a3fa0' },
-  weight: { icon: 'scale-bathroom', tint: '#07558a' },
-} as const;
+const ICONS = { bp: 'heart-pulse', sugar: 'water-outline', weight: 'scale-bathroom' } as const;
 
 function Records({ records, onAdd, onRemove }: {
   records: Measurement[];
@@ -57,22 +51,21 @@ function Records({ records, onAdd, onRemove }: {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(Object.keys(KINDS) as MeasurementKind[]).map((k) => {
           const active = kind === k;
-          const { icon, tint } = LOOKS[k];
           const latest = records.filter((r) => r.kind === k).sort((a, b) => b.at.localeCompare(a.at))[0];
           return (
-            <PressableScale
+            <Pressable
               key={k}
-              containerStyle={{ flex: 1 }}
+              accessibilityRole="button"
               accessibilityState={{ selected: active }}
               onPress={() => { tapFeedback(); setKind(k); setInput(NO_INPUT); setError(''); }}
-              style={{ alignItems: 'center', gap: 4, padding: 12, borderRadius: 20, borderWidth: 2, borderColor: tint, backgroundColor: active ? tint : '#ffffff' }}
+              style={{ flex: 1, alignItems: 'center', gap: 4, padding: 12, borderRadius: 14, borderWidth: active ? 2 : 1, borderColor: active ? colors.primary : colors.outlineVariant, backgroundColor: active ? colors.primaryContainer : colors.surface }}
             >
-              <MaterialCommunityIcons name={icon} size={34} color={active ? '#fff' : tint} />
-              <Text variant="titleMedium" style={{ color: active ? '#fff' : tint }}>{KINDS[k].label}</Text>
-              <Text variant="labelMedium" style={{ color: active ? '#fff' : '#333' }}>
+              <MaterialCommunityIcons name={ICONS[k]} size={30} color={colors.primary} />
+              <Text variant="titleMedium" style={{ fontWeight: '700' }}>{KINDS[k].label}</Text>
+              <Text variant="labelLarge" style={{ color: colors.onSurfaceVariant, fontVariant: ['tabular-nums'] }}>
                 {latest ? (k === 'bp' ? `${latest.value}/${latest.value2}` : `${latest.value}`) : '—'}
               </Text>
-            </PressableScale>
+            </Pressable>
           );
         })}
       </View>
@@ -136,7 +129,7 @@ function Emergency({ data, onProfile, onNotice }: {
           <Text variant="headlineSmall" style={{ color: colors.error }}>🆘 緊急用藥卡</Text>
           <Text variant="bodyLarge">{text.split('\n').slice(1).join('\n')}</Text>
           {!!profile.contactPhone && (
-            <BigButton icon="phone" buttonColor={colors.error} textColor={colors.onError} onPress={() => Linking.openURL(`tel:${profile.contactPhone.replace(/[^\d+]/g, '')}`)}>
+            <BigButton icon="phone" buttonColor={colors.error} textColor={colors.onError} onPress={() => Linking.openURL(`tel:${profile.contactPhone.replace(/[^\d+]/g, '')}`).catch(() => onNotice('無法撥打電話。'))}>
               打給{profile.contactName || '緊急聯絡人'}
             </BigButton>
           )}
@@ -148,7 +141,6 @@ function Emergency({ data, onProfile, onNotice }: {
         {editing ? '完成' : '填寫個人資料'}
       </BigButton>
       {editing && (
-        <FadeIn>
           <View style={styles.stack}>
             {field('name', '姓名')}
             {field('birthYear', '出生年', true)}
@@ -163,7 +155,6 @@ function Emergency({ data, onProfile, onNotice }: {
             {field('contactName', '緊急聯絡人姓名')}
             {field('contactPhone', '緊急聯絡人電話', true)}
           </View>
-        </FadeIn>
       )}
     </View>
   );
@@ -178,7 +169,6 @@ export function HealthScreen({ data, onAddRecord, onRemoveRecord, onProfile, onA
   onNotice: (text: string) => void;
 }) {
   const [section, setSection] = useState('records');
-  const [breathing, setBreathing] = useState(false);
   return (
     <View style={styles.stack}>
       <SegmentedButtons
@@ -187,14 +177,10 @@ export function HealthScreen({ data, onAddRecord, onRemoveRecord, onProfile, onA
         buttons={[{ value: 'records', label: '紀錄', icon: 'chart-line' }, { value: 'visits', label: '回診', icon: 'calendar' }, { value: 'card', label: '緊急卡', icon: 'card-account-details' }]}
       />
       {section === 'records' && (
-        <>
-          <BigButton mode="contained-tonal" icon="meditation" onPress={() => setBreathing(true)}>量血壓前，先深呼吸</BigButton>
-          <Records records={data.measurements} onAdd={onAddRecord} onRemove={onRemoveRecord} />
-        </>
+        <Records records={data.measurements} onAdd={onAddRecord} onRemove={onRemoveRecord} />
       )}
       {section === 'visits' && <Appointments list={data.appointments} onChange={onAppointments} />}
       {section === 'card' && <Emergency data={data} onProfile={onProfile} onNotice={onNotice} />}
-      {breathing && <Breathing onClose={() => setBreathing(false)} />}
     </View>
   );
 }

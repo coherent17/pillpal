@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
-import { Appbar, Card, Switch, Text, useTheme } from 'react-native-paper';
+import { Appbar, Switch, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { pickBackupFile, saveBackupFile } from '../lib/backupFile';
@@ -8,6 +8,7 @@ import type { Settings, TextSize } from '../lib/settings';
 import type { Data } from '../lib/storage';
 import { BigButton, ChoiceChip, styles } from './ui';
 import { VoiceRecorder } from './VoiceRecorder';
+import { Card } from './Card';
 
 const SIZES: { value: TextSize; label: string }[] = [
   { value: 'normal', label: '標準' },
@@ -46,8 +47,8 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
           <Card>
             <Card.Content style={styles.stack}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <Text variant="titleLarge" style={{ flex: 1 }}>長輩簡易模式</Text>
-                <Switch accessibilityLabel="長輩簡易模式" value={settings.easy} onValueChange={(easy) => onChange({ ...settings, easy })} />
+                <Text variant="titleLarge" style={{ flex: 1 }}>簡易模式</Text>
+                <Switch accessibilityLabel="簡易模式" value={settings.easy} onValueChange={(easy) => onChange({ ...settings, easy })} />
               </View>
               <Text variant="bodyLarge">首頁一次只顯示一種藥，字和按鈕都放大。</Text>
             </Card.Content>
@@ -72,10 +73,6 @@ export function SettingsSheet({ settings, data, onChange, onRestore, onClose }: 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text variant="titleMedium">高對比顯示</Text>
                 <Switch accessibilityLabel="高對比顯示" value={settings.highContrast} onValueChange={(highContrast) => onChange({ ...settings, highContrast })} />
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text variant="titleMedium">吃藥後的動畫</Text>
-                <Switch accessibilityLabel="吃藥後的動畫" value={settings.celebrate} onValueChange={(celebrate) => onChange({ ...settings, celebrate })} />
               </View>
             </Card.Content>
           </Card>

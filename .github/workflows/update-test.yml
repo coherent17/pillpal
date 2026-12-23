@@ -1,0 +1,52 @@
+# Builds a deliberately old copy of the Android app and checks that it finds, downloads and installs
+# the newest release by itself.
+name: Update test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/redesign']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build an old version
+        env:
+          PILLPAL_VERSION: 0.0.1
+          PILLPAL_VERSION_CODE: 1
+        run: |
+          npm install
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64)
+          cp android/app/build/outputs/apk/release/app-release.apk stale.apk
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          working-directory: scripts
+          script: bash -c "cp ../stale.apk . && python3 update_test.py"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: scripts/shots

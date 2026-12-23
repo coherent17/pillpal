@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { ActivityIndicator, Card, Text } from 'react-native-paper';
+import { ActivityIndicator, Text } from 'react-native-paper';
 
 import { loadTwDrugs } from '../lib/twdata';
 import { searchByName, type TwData, type TwDrug } from '../lib/twdrugs';
 import { useDebounced } from '../lib/useDebounced';
 import { Badge, DrugPhoto } from './DrugCard';
 import { styles } from './ui';
+import { Card } from './Card';
 
 const SHOWN = 4;
 

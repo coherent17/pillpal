@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Card, Text, TextInput, useTheme } from 'react-native-paper';
+import { Text, TextInput, useTheme } from 'react-native-paper';
 
 import { countdown, daysFromNow, parseDate, upcoming, type Appointment } from '../lib/daily';
 import { BigButton, ChoiceChip, styles } from './ui';
+import { Card } from './Card';
 
 const QUICK = [{ label: '1 週後', days: 7 }, { label: '4 週後', days: 28 }, { label: '3 個月後', days: 84 }];
 

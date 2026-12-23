@@ -1,11 +1,12 @@
 import { parseBackup, serializeBackup } from '../src/lib/backup';
-import { cheer, moodFor } from '../src/lib/cheer';
-import { growth, streak } from '../src/lib/garden';
-import { badges } from '../src/lib/badges';
-import { addWater, countdown, parseDate } from '../src/lib/daily';
+import { streak } from '../src/lib/streak';
+import { countdown, parseDate } from '../src/lib/daily';
 import { daysLeft, flipDose, runningLow, setDoses } from '../src/lib/doses';
 import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
+import { cleanData } from '../src/lib/backup';
+import { cleanSettings, DEFAULT_SETTINGS } from '../src/lib/settings';
+import { isNewer, parseRelease } from '../src/lib/version';
 import { buildCalendar } from '../src/lib/ics';
 import { relocatePhoto } from '../src/lib/photoPath';
 import { planFollowUps, planReminders } from '../src/lib/plan';
@@ -97,7 +98,7 @@ test('home page summary', () => {
 });
 
 test('backups round-trip and bad files are rejected', () => {
-  const empty = { measurements: [], profile: EMPTY_PROFILE, water: {}, appointments: [] };
+  const empty = { measurements: [], profile: EMPTY_PROFILE, appointments: [] };
   const data = { ...empty, medicines: [{ ...med, photoUri: 'file:///other/phone.jpg', stock: 5 }], log: { k: 'v' } };
   const restored = parseBackup(serializeBackup(data));
   expect(restored).toEqual({ ...empty, medicines: [{ ...med, stock: 5 }], log: { k: 'v' } });
@@ -106,7 +107,7 @@ test('backups round-trip and bad files are rejected', () => {
   expect(() => parseBackup(serializeBackup({ ...empty, medicines: [{ ...med, times: ['99:00'] }], log: {} }))).toThrow('不完整');
 });
 
-const base = { log: {}, measurements: [], profile: EMPTY_PROFILE, water: {}, appointments: [] };
+const base = { log: {}, measurements: [], profile: EMPTY_PROFILE, appointments: [] };
 
 test('taking a dose uses up pills and undo gives them back', () => {
   const now = new Date(2026, 11, 4, 9, 0);
@@ -137,20 +138,9 @@ test('reports for family and emergencies', () => {
   expect(card).not.toMatch(/飯後|每天|08:00|tablet/);
 });
 
-test('the mascot reacts to the day', () => {
-  const noon = new Date(2026, 11, 4, 12, 0);
-  expect(moodFor(dosesForDay([med], {}, noon), noon)).toBe('worried');
-  const log = { [doseKey(noon, 'a', '08:00')]: 'x', [doseKey(noon, 'a', '20:00')]: 'x' };
-  expect(moodFor(dosesForDay([med], log, noon), noon)).toBe('happy');
-  expect(moodFor([], new Date(2026, 11, 4, 23, 0))).toBe('sleepy');
-  expect(cheer('sleepy', 2)).toBe(cheer('sleepy', 0));
-});
-
-test('the garden grows with recorded doses', () => {
+test('the streak counts days in a row', () => {
   const now = new Date(2026, 11, 4, 9, 0);
-  expect(growth({})).toMatchObject({ stage: 0, remaining: 1 });
   const log = { '2026-12-02|a|08:00': 'x', '2026-12-03|a|08:00': 'x' };
-  expect(growth(log)).toMatchObject({ stage: 1, remaining: 4 });
   expect(streak(log, now)).toBe(2);
   expect(streak({ ...log, '2026-12-04|a|08:00': 'x' }, now)).toBe(3);
   expect(streak({ '2026-12-01|a|08:00': 'x' }, now)).toBe(0);
@@ -160,17 +150,6 @@ test('long text is split for translation without cutting words', () => {
   const chunks = chunkText('alpha beta gamma delta epsilon', 12);
   expect(chunks.every((c) => c.length <= 12)).toBe(true);
   expect(chunks.join(' ')).toBe('alpha beta gamma delta epsilon');
-});
-
-test('water, visit dates and badges', () => {
-  const now = new Date(2026, 11, 4, 9, 0);
-  expect(addWater({}, now, -1)).toEqual({ '2026-12-04': 0 });
-  expect(parseDate('12/20', now)).toBe('2026-12-20');
-  expect(parseDate('1/5', now)).toBe('2027-01-05');
-  expect(parseDate('2/30', now)).toBeNull();
-  expect(countdown('2026-12-05', now)).toBe('明天');
-  const data = { ...base, medicines: [], water: { '2026-12-04': 8 } };
-  expect(badges(data, now).filter((b) => b.earned).map((b) => b.id)).toEqual(['water']);
 });
 
 test('doses at the same time are grouped and recorded together', () => {
@@ -258,4 +237,62 @@ test('a photo is found again after the app folder moves', () => {
   expect(relocatePhoto('file:///old/Documents/pills/1.jpg', 'file:///new/Documents/')).toBe('file:///new/Documents/pills/1.jpg');
   expect(relocatePhoto('https://example.com/pills/1.jpg', 'file:///new/')).toBe('https://example.com/pills/1.jpg');
   expect(relocatePhoto('data:image/jpeg;base64,AAAA', 'file:///new/')).toBe('data:image/jpeg;base64,AAAA');
+});
+
+test('damaged saved data is repaired instead of stopping the app', () => {
+  const data = cleanData({
+    medicines: [
+      { id: 'a', name: '好藥', times: ['8:5', '08:05', 'x', 7], color: 'Pink', shape: 'Capsule' },
+      { id: 'b' },
+      'junk',
+      { id: 'c', name: '壞顏色', times: 'oops', color: 'Plaid', shape: 5, weekdays: [9] },
+    ],
+    log: { '2026-12-04|a|08:00': 'x', bad: 5 },
+    measurements: [{ id: '1' }, 'junk'],
+    appointments: 'no',
+    profile: 7,
+  }, false);
+  expect(data.medicines.map((m) => [m.id, m.times, m.color, m.shape, m.weekdays])).toEqual([
+    ['a', ['08:05'], 'Pink', 'Capsule', undefined],
+    ['c', [], 'Other', 'Other', undefined],
+  ]);
+  expect(data).toMatchObject({ log: { '2026-12-04|a|08:00': 'x' }, measurements: [], appointments: [] });
+  expect(cleanData(null, false).medicines).toEqual([]);
+  expect(() => cleanData({ medicines: [{ id: 'b' }] }, true)).toThrow();
+});
+
+test('stored settings with unexpected values fall back to the defaults', () => {
+  expect(cleanSettings({})).toEqual(DEFAULT_SETTINGS);
+  expect(cleanSettings(null)).toEqual(DEFAULT_SETTINGS);
+  expect(cleanSettings({ textSize: 'gigantic', easy: 'yes', followUp: false, voice: '' }))
+    .toEqual({ ...DEFAULT_SETTINGS, followUp: false });
+  expect(cleanSettings({ easy: true, textSize: 'huge', voice: 'a.m4a' }))
+    .toMatchObject({ easy: true, textSize: 'huge', voice: 'a.m4a' });
+});
+
+test('a newer release is recognised and only usable releases are offered', () => {
+  expect(isNewer('v0.4.1', '0.4.0')).toBe(true);
+  expect(isNewer('0.10.0', '0.9.9')).toBe(true);
+  expect(isNewer('0.4.0', '0.4.0')).toBe(false);
+  expect(isNewer('0.3.9', '0.4.0')).toBe(false);
+  expect(isNewer('nightly', '0.4.0')).toBe(false);
+  const release = {
+    tag_name: 'v0.5.0',
+    html_url: 'https://github.com/coherent17/pillpal/releases/tag/v0.5.0',
+    assets: [{ name: 'pillpal-unsigned.ipa', browser_download_url: 'https://github.com/x/ipa' }, { name: 'pillpal.apk', browser_download_url: 'https://github.com/x/apk' }],
+  };
+  expect(parseRelease(release)).toEqual({ version: '0.5.0', page: release.html_url, apk: 'https://github.com/x/apk' });
+  expect(parseRelease({ ...release, draft: true })).toBeNull();
+  expect(parseRelease({ tag_name: 'preview' })).toBeNull();
+  // Links to anywhere but GitHub are ignored.
+  const odd = parseRelease({ ...release, assets: [{ name: 'pillpal.apk', browser_download_url: 'http://evil.example/a.apk' }] });
+  expect(odd?.apk).toBeUndefined();
+});
+
+test('visit dates are read and counted down', () => {
+  const now = new Date(2026, 11, 4, 9, 0);
+  expect(parseDate('12/20', now)).toBe('2026-12-20');
+  expect(parseDate('1/5', now)).toBe('2027-01-05');
+  expect(parseDate('2/30', now)).toBeNull();
+  expect(countdown('2026-12-05', now)).toBe('明天');
 });

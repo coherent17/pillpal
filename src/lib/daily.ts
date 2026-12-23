@@ -1,4 +1,4 @@
-// Water cups and clinic visits.
+// Clinic visits and dates.
 import { dateKey } from './schedule';
 
 export interface Appointment {
@@ -6,16 +6,6 @@ export interface Appointment {
   /** "YYYY-MM-DD" */
   date: string;
   title: string;
-}
-
-/** Cups drunk, keyed by "YYYY-MM-DD". */
-export type WaterLog = Record<string, number>;
-
-export const WATER_GOAL = 8;
-
-export function addWater(water: WaterLog, now: Date, change: number): WaterLog {
-  const key = dateKey(now);
-  return { ...water, [key]: Math.max(0, Math.min(20, (water[key] ?? 0) + change)) };
 }
 
 /** Accepts "12/20" (the next such day) or "2027-1-5" and returns "YYYY-MM-DD", or null. */

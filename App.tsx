@@ -1,23 +1,21 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, ScrollView, StyleSheet, View } from 'react-native';
-import { Appbar, BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, BackHandler, ScrollView, View } from 'react-native';
+import { BottomNavigation, PaperProvider, Snackbar, Text } from 'react-native-paper';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { Confetti } from './src/components/Confetti';
-import { Feeding, type Meal } from './src/components/Feeding';
+import { AppHeader } from './src/components/AppHeader';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
+import { UpdateNotice } from './src/components/UpdateNotice';
 import { VoiceReminder } from './src/components/VoiceReminder';
 import { BigButton, styles } from './src/components/ui';
 import { setDoses } from './src/lib/doses';
-import { streak } from './src/lib/garden';
 import { successFeedback } from './src/lib/haptics';
-import { addWater } from './src/lib/daily';
 import { enableReminders, remindersEnabled, syncReminders } from './src/lib/reminders';
-import { dateKey, dosesForDay, groupByTime, pruneLog } from './src/lib/schedule';
+import { dateKey, dosesForDay, formatDay, greeting, groupByTime, pruneLog } from './src/lib/schedule';
 import { DEFAULT_SETTINGS, type Settings } from './src/lib/settings';
 import { loadData, loadSettings, saveData, saveSettings, type Data } from './src/lib/storage';
 import type { Medicine } from './src/lib/types';
@@ -26,7 +24,6 @@ import { HealthScreen } from './src/screens/HealthScreen';
 import { MedicinesScreen } from './src/screens/MedicinesScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
-import { nativeDriver, useReducedMotion } from './src/lib/useMotion';
 import { makeTheme } from './src/theme';
 
 const TABS = [
@@ -43,33 +40,19 @@ const blank = (prefill: Partial<Medicine> = {}): Medicine => ({
 });
 
 function Page({ hidden, children }: { hidden?: boolean; children: ReactNode }) {
-  const shown = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (hidden) return;
-    shown.setValue(0);
-    Animated.timing(shown, { toValue: 1, duration: 260, useNativeDriver: nativeDriver }).start();
-  }, [hidden, shown]);
-
   return (
-    <Animated.View
-      style={{
-        flex: 1,
-        display: hidden ? 'none' : 'flex',
-        opacity: shown,
-        transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }],
-      }}
-    >
+    <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.stack, { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
+        contentContainerStyle={[styles.stack, { padding: 16, paddingTop: 8, width: '100%', maxWidth: 640, alignSelf: 'center' }]}
       >
         {children}
       </ScrollView>
-    </Animated.View>
+    </View>
   );
 }
 
-export default function App() {
+function Main() {
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('Today');
   // Pages stay mounted after the first visit, so search results and scroll position are kept.
@@ -81,9 +64,6 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
   const theme = makeTheme(settings);
-  const [burst, setBurst] = useState(0);
-  const [meal, setMeal] = useState<Meal | null>(null);
-  const reducedMotion = useReducedMotion();
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
@@ -102,6 +82,17 @@ export default function App() {
   useEffect(() => {
     if (data) saveData(data).catch(() => setError('無法儲存，儲存空間可能已滿。'));
   }, [data]);
+
+  // The phone's Back button steps out of a form or back to Today instead of closing the app.
+  useEffect(() => {
+    const press = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (editing) setEditing(null);
+      else if (tab !== 'Today') setTab('Today');
+      else return false;
+      return true;
+    });
+    return () => press.remove();
+  }, [editing, tab]);
 
   useEffect(() => {
     setVisited((seen) => (seen.includes(tab) ? seen : [...seen, tab]));
@@ -170,15 +161,8 @@ export default function App() {
     record(changed, taken, time);
     if (taken) {
       successFeedback();
-      const after = setDoses(data, changed, true, time);
-      const medicines = changed.flatMap((key) => data.medicines.filter((m) => m.id === key.split('|')[1]));
-      const scheduled = dosesForDay(after.medicines, after.log, time);
-      // An as-needed medicine does not finish the day's schedule.
-      const allDone = scheduled.some((d) => changed.includes(d.key)) && scheduled.every((d) => d.status === 'taken');
-      if (allDone) setBurst((n) => n + 1);
-      if (medicines.length && settings.celebrate && !reducedMotion) setMeal({ medicines, allDone, days: streak(after.log, time) });
     }
-    const done = changed.length > 1 ? `已記錄 ${changed.length} 種藥，做得好！` : '已記錄，做得好！';
+    const done = changed.length > 1 ? `已記錄 ${changed.length} 種藥` : '已記錄';
     setNotice({ text: taken ? done : '已改為尚未服用', undo: () => record(changed, !taken, new Date()) });
   }
 
@@ -195,24 +179,12 @@ export default function App() {
         settings={{ icon: ({ name, color, size }) => <MaterialCommunityIcons name={name as any} color={color} size={size} /> }}
       >
         <SafeAreaView edges={editing ? ['left', 'right', 'bottom'] : ['left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.background }}>
-          <StatusBar style="light" />
-          {!settings.highContrast && (
-            // A soft wash of color behind every page.
-            <LinearGradient pointerEvents="none" colors={['#dcf2ef', '#f4fbfa', '#fdf5e6']} style={StyleSheet.absoluteFill} />
-          )}
-          <LinearGradient
-            colors={settings.highContrast ? [theme.colors.primary, theme.colors.primary] : ['#005456', '#00807a']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' }}
-          >
-          <Appbar.Header style={{ backgroundColor: 'transparent' }}>
-            <Appbar.Content title={title} color={theme.colors.onPrimary} />
-            {data && !editing && (
-              <Appbar.Action icon="cog" accessibilityLabel="設定" color={theme.colors.onPrimary} onPress={() => setShowSettings(true)} />
-            )}
-          </Appbar.Header>
-          </LinearGradient>
+          <StatusBar style="dark" />
+          <AppHeader
+            title={title}
+            subtitle={!editing && tab === 'Today' ? `${greeting(now)}，${formatDay(now)}` : undefined}
+            onSettings={data && !editing ? () => setShowSettings(true) : undefined}
+          />
           {(!data || !!error) && (
             <View style={{ padding: 16 }}>
               {!!error && <Text accessibilityRole="alert" variant="titleMedium" style={{ color: theme.colors.error }}>{error}</Text>}
@@ -236,17 +208,19 @@ export default function App() {
               <Page key={key} hidden={!!editing || tab !== key}>
                 {key === 'Today' && (
                   <>
+                    {!settings.easy && <UpdateNotice />}
                     {!allowed && !settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                     {settings.easy ? (
                       <EasyTodayScreen voice={<VoiceReminder voice={settings.voice} due={due} />} data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                     ) : (
                       <>
                         <VoiceReminder voice={settings.voice} due={due} />
-                        <TodayScreen data={data} now={now} outfit={settings.outfit} onOutfit={(outfit) => changeSettings({ ...settings, outfit })} onWater={(change) => setData((d) => d && { ...d, water: addWater(d.water, new Date(), change) })} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
+                        <TodayScreen data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
                       </>
                     )}
                     {/* In easy mode this goes last, leaving the top of the screen to the medicine. */}
                     {!allowed && settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
+                    {settings.easy && <UpdateNotice large />}
                   </>
                 )}
                 {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}
@@ -267,8 +241,6 @@ export default function App() {
           {data && showSettings && (
             <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
           )}
-          {meal && <Feeding meal={meal} outfit={settings.outfit} onDone={() => setMeal(null)} />}
-          <Confetti burst={burst} />
           <Snackbar
             visible={!!notice}
             onDismiss={() => setNotice(null)}
@@ -287,5 +259,13 @@ export default function App() {
         </SafeAreaView>
       </PaperProvider>
     </SafeAreaProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <Main />
+    </ErrorBoundary>
   );
 }

@@ -1,6 +1,6 @@
 # PillPal 💊
 
-A medicine reminder made for older adults. It runs in the browser and on Android and iPhone, and the interface is in Traditional Chinese (Taiwan).
+A simple, friendly medicine reminder. It runs in the browser and on Android and iPhone, and the interface is in Traditional Chinese (Taiwan).
 
 **[Open the web app →](https://coherent17.github.io/pillpal/)** · **[Download for phones →](https://github.com/coherent17/pillpal/releases/latest)**
 
@@ -24,8 +24,8 @@ A medicine reminder made for older adults. It runs in the browser and on Android
 - **Family voice:** record "阿公，吃藥囉！", and it plays when a dose is waiting and the app is open
 - Remaining pill count with a refill warning
 
-### Made for older eyes and hands
-- **Easy mode** (長輩簡易模式, in Settings): one thing to do at a time, with very large buttons and a button to call family
+### Easy to read and use
+- **Easy mode** (簡易模式, in Settings): one thing to do at a time, with very large buttons and a button to call family
 - Three text sizes and a high contrast option
 - Read aloud, and a daily report to send to family
 
@@ -43,7 +43,7 @@ A medicine reminder made for older adults. It runs in the browser and on Android
 | --- | --- |
 | Any browser | Open https://coherent17.github.io/pillpal/ |
 | iPhone | Open the web app in Safari, tap Share, then "Add to Home Screen". Do this before entering data |
-| Android | Download `pillpal.apk` from [Releases](https://github.com/coherent17/pillpal/releases/latest) and allow the installation. It is a test build, not from Google Play |
+| Android | Download `pillpal.apk` from [Releases](https://github.com/coherent17/pillpal/releases/latest) and allow the installation. It is a test build, not from Google Play. A step-by-step guide in Chinese to share with family: [docs/install-android.md](docs/install-android.md) |
 | iPhone app (advanced) | `pillpal-unsigned.ipa` has to be sideloaded with your own Apple ID (for example with AltStore or Sideloadly). With a free account, repeat every 7 days |
 
 The web app updates itself; close and reopen it. The phone downloads change only with a new release, so they can be behind the web app.

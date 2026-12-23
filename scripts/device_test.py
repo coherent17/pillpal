@@ -87,6 +87,7 @@ def run():
 
     launch()
     tap("設定")
+    tap("提醒", optional=True)  # the voice recorder is on the reminders tab in newer versions
     tap("開始錄音")
     tap("While using the app", optional=True)
     if find(lambda label, _: "錄音中" in label, scrolls=2) is None:

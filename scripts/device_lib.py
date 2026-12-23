@@ -134,6 +134,8 @@ def add_medicine(name, at, first=False):
         if any(cls.endswith("EditText") for _, cls, _ in screen()):
             break
     fill(lambda label: True, name)  # the name is the first field
+    # Newer versions keep the times on their own tab; older ones show everything on one page.
+    tap("時間", optional=True)
     fill(lambda label: re.search(r"\d\d:\d\d", label) and "例如" not in label, at)
     tap("儲存")
     time.sleep(2)

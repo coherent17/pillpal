@@ -9,6 +9,7 @@ import { AppHeader } from './src/components/AppHeader';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
+import { IconNotice } from './src/components/IconNotice';
 import { UpdateNotice } from './src/components/UpdateNotice';
 import { VoiceReminder } from './src/components/VoiceReminder';
 import { BigButton, styles } from './src/components/ui';
@@ -63,6 +64,7 @@ function Main() {
   const [error, setError] = useState('');
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'display' | 'reminders' | 'data'>('display');
   const theme = makeTheme(settings);
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
@@ -183,7 +185,7 @@ function Main() {
           <AppHeader
             title={title}
             subtitle={!editing && tab === 'Today' ? `${greeting(now)}，${formatDay(now)}` : undefined}
-            onSettings={data && !editing ? () => setShowSettings(true) : undefined}
+            onSettings={data && !editing ? () => { setSettingsTab('display'); setShowSettings(true); } : undefined}
           />
           {(!data || !!error) && (
             <View style={{ padding: 16 }}>
@@ -207,6 +209,7 @@ function Main() {
                 {key === 'Today' && (
                   <>
                     {!settings.easy && <UpdateNotice />}
+                    <IconNotice onSteps={() => { setSettingsTab('data'); setShowSettings(true); }} />
                     {!allowed && !settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                     {settings.easy ? (
                       <EasyTodayScreen voice={<VoiceReminder voice={settings.voice} due={due} />} data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
@@ -237,7 +240,7 @@ function Main() {
             ))}
           </View>
           {data && showSettings && (
-            <SettingsSheet settings={settings} data={data} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
+            <SettingsSheet settings={settings} data={data} initialTab={settingsTab} onChange={changeSettings} onRestore={restore} onClose={() => setShowSettings(false)} />
           )}
           <Snackbar
             visible={!!notice}

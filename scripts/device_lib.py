@@ -42,8 +42,13 @@ def screen():
     raise RuntimeError("could not read the screen")
 
 
+def plain(text):
+    """Icon glyphs live in a private-use range that GitHub's log writer cannot encode, so they are dropped."""
+    return "".join(c for c in text if not (0xD800 <= ord(c) <= 0xF8FF or ord(c) > 0xFFFF))
+
+
 def visible():
-    return " | ".join(label for label, _, _ in screen() if label)[:900]
+    return plain(" | ".join(label for label, _, _ in screen() if label))[:900]
 
 
 def swipe(up=True):

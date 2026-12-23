@@ -7,14 +7,14 @@ import subprocess
 import sys
 
 from device_lib import *  # noqa: F401,F403
-from device_lib import PKG, adb, add_medicine, find, launch, screen, shell, tap, tap_bounds, time, visible
+from device_lib import PKG, plain, adb, add_medicine, find, launch, screen, shell, tap, tap_bounds, time, visible
 
 results = []
 
 
 def check(name, passed, detail=""):
     results.append((name, passed, detail))
-    print(f"{'PASS' if passed else 'FAIL'} {name} {detail}", flush=True)
+    print(plain(f"{'PASS' if passed else 'FAIL'} {name} {detail}"), flush=True)
     shell(f"screencap -p /sdcard/u{len(results)}.png")
     adb("pull", f"/sdcard/u{len(results)}.png", f"shots/u{len(results):02d}.png")
 
@@ -84,7 +84,7 @@ def main():
         check("the test ran to the end", False, str(error)[:900])
     summary = "\n".join(f"{'PASS' if ok else 'FAIL'} | {name} | {detail}" for name, ok, detail in results)
     level = "notice" if all(ok for _, ok, _ in results) else "error"
-    print(f"::{level} title=Update test::" + summary.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+    print(plain(f"::{level} title=Update test::" + summary.replace("%", "%25").replace("\r", "").replace("\n", "%0A")))
     sys.exit(0 if level == "notice" else 1)
 
 

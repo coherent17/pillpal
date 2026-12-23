@@ -5,7 +5,7 @@ name: Device test
 on:
   workflow_dispatch:
   push:
-    branches: ['feature/device-test', 'feature/redesign']
+    branches: ['feature/device-test', 'feature/native-tests']
 
 permissions:
   contents: read

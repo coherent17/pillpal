@@ -11,7 +11,7 @@ import { styles } from '../components/ui';
 import { countdown, daysUntil, upcoming } from '../lib/daily';
 import { runningLow } from '../lib/doses';
 import { photoSource } from '../lib/photos';
-import { dosesForDay, focusGroup, formatDay, greeting, groupByTime, lastBatch, periodOf, type DoseGroup } from '../lib/schedule';
+import { dosesForDay, focusGroup, greeting, groupByTime, lastBatch, periodOf, type DoseGroup } from '../lib/schedule';
 import { shareText } from '../lib/share';
 import { speak } from '../lib/speech';
 import type { Data } from '../lib/storage';
@@ -118,9 +118,6 @@ export function EasyTodayScreen({ data, now, voice, onMark, onAdd, onNotice }: {
 
   return (
     <View style={styles.stack}>
-      {/* Kept to one short line so the button below stays on screen, even with the largest text. */}
-      <Text variant="titleLarge" style={{ textAlign: 'center' }}>{formatDay(now)}</Text>
-
       {focus ? (
         <>
           <FocusCard key={`${focus.time}|${focus.status}`} group={focus} onMark={onMark} />

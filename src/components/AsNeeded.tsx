@@ -52,7 +52,7 @@ export function AsNeeded({ medicines, ...props }: Props & { medicines: Medicine[
   if (list.length === 0) return null;
   return (
     <>
-      <Text variant={props.large ? 'headlineSmall' : 'titleLarge'}>需要時才吃的藥</Text>
+      <Text variant={props.large ? 'headlineSmall' : 'titleMedium'} style={{ fontWeight: '700' }}>需要時才吃的藥</Text>
       {list.map((m) => <AsNeededCard key={m.id} medicine={m} {...props} />)}
     </>
   );

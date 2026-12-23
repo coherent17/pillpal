@@ -41,15 +41,15 @@ def run():
     shell(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
     check("the old copy is installed", version() == "0.0.1", version())
     launch()
-    add_medicine("KeepMe", "23:00", first=True)
-    tap("今天")
-
     seen = None
     for _ in range(12):
         seen = find(lambda label, _: "有新版本" in label, scrolls=1)
         if seen:
             break
         time.sleep(5)
+    # Only now has the page stopped shifting, so the add button stays where it is.
+    add_medicine("KeepMe", "23:00", first=True)
+    tap("今天")
     check("the app announces a newer version", seen is not None, visible()[:300])
 
     tap("立即更新")

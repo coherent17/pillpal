@@ -122,16 +122,27 @@ def background():
 
 
 def add_medicine(name, at, first=False):
+    def form_open():
+        return any(cls.endswith("EditText") for _, cls, _ in screen())
+
     for attempt in range(3):
-        if first:
-            tap("新增第一種藥")
-        else:
-            tap("我的藥")
-            swipe(False)
-            swipe(False)
-            tap("新增藥品")
-        # A system pop-up on a slow emulator can swallow the tap, so make sure the form really opened.
-        if any(cls.endswith("EditText") for _, cls, _ in screen()):
+        if form_open():
+            break
+        try:
+            if first:
+                tap("新增第一種藥")
+            else:
+                tap("我的藥")
+                swipe(False)
+                swipe(False)
+                tap("新增藥品")
+        except RuntimeError:
+            # The button may have moved because something appeared above it; look again.
+            time.sleep(3)
+            continue
+        # A system pop-up on a slow emulator can swallow the tap, so check that the form really opened.
+        time.sleep(1)
+        if form_open():
             break
     fill(lambda label: True, name)  # the name is the first field
     # Newer versions keep the times on their own tab; older ones show everything on one page.

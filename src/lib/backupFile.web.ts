@@ -37,3 +37,15 @@ export function pickBackupFile(): Promise<Data | null> {
     input.click();
   });
 }
+
+/** The clipboard outlives removing the app icon, so it carries a backup from the old icon to the new one. */
+export const canCopyBackup = true;
+
+export async function copyBackupText(data: Data): Promise<void> {
+  await navigator.clipboard.writeText(serializeBackup(data));
+}
+
+/** Throws if what is on the clipboard is not a PillPal backup. */
+export async function readBackupText(): Promise<Data> {
+  return parseBackup(await navigator.clipboard.readText());
+}

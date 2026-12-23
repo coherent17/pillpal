@@ -41,3 +41,12 @@ export async function pickBackupFile(): Promise<Data | null> {
   );
   return { ...data, medicines };
 }
+
+/** Copying a backup to the clipboard is only needed on the web, to carry data to a new Home Screen icon. */
+export const canCopyBackup = false;
+
+export async function copyBackupText(_data: Data): Promise<void> {}
+
+export async function readBackupText(): Promise<Data> {
+  throw new Error('此裝置不支援。');
+}

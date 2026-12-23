@@ -7,7 +7,7 @@ import pathlib
 PAGE = pathlib.Path(__file__).resolve().parent.parent / "dist/index.html"
 HEAD = """<link rel="manifest" href="/pillpal/manifest.webmanifest">
 <meta name="theme-color" content="#00696b">
-<link rel="apple-touch-icon" href="/pillpal/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/pillpal/icons/apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="PillPal">
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/pillpal/sw.js'));</script>
 """

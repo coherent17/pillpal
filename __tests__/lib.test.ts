@@ -8,6 +8,7 @@ import { EMPTY_PROFILE, readMeasurement } from '../src/lib/health';
 import { emergencyText, todayReport } from '../src/lib/summary';
 import { cleanData } from '../src/lib/backup';
 import { cleanSettings, DEFAULT_SETTINGS } from '../src/lib/settings';
+import { isNewer, parseRelease } from '../src/lib/version';
 import { buildCalendar } from '../src/lib/ics';
 import { relocatePhoto } from '../src/lib/photoPath';
 import { planFollowUps, planReminders } from '../src/lib/plan';
@@ -292,4 +293,23 @@ test('stored settings with unexpected values fall back to the defaults', () => {
     .toEqual({ ...DEFAULT_SETTINGS, followUp: false });
   expect(cleanSettings({ easy: true, textSize: 'huge', outfit: 'bow', voice: 'a.m4a' }))
     .toMatchObject({ easy: true, textSize: 'huge', outfit: 'bow', voice: 'a.m4a' });
+});
+
+test('a newer release is recognised and only usable releases are offered', () => {
+  expect(isNewer('v0.4.1', '0.4.0')).toBe(true);
+  expect(isNewer('0.10.0', '0.9.9')).toBe(true);
+  expect(isNewer('0.4.0', '0.4.0')).toBe(false);
+  expect(isNewer('0.3.9', '0.4.0')).toBe(false);
+  expect(isNewer('nightly', '0.4.0')).toBe(false);
+  const release = {
+    tag_name: 'v0.5.0',
+    html_url: 'https://github.com/coherent17/pillpal/releases/tag/v0.5.0',
+    assets: [{ name: 'pillpal-unsigned.ipa', browser_download_url: 'https://github.com/x/ipa' }, { name: 'pillpal.apk', browser_download_url: 'https://github.com/x/apk' }],
+  };
+  expect(parseRelease(release)).toEqual({ version: '0.5.0', page: release.html_url, apk: 'https://github.com/x/apk' });
+  expect(parseRelease({ ...release, draft: true })).toBeNull();
+  expect(parseRelease({ tag_name: 'preview' })).toBeNull();
+  // Links to anywhere but GitHub are ignored.
+  const odd = parseRelease({ ...release, assets: [{ name: 'pillpal.apk', browser_download_url: 'http://evil.example/a.apk' }] });
+  expect(odd?.apk).toBeUndefined();
 });

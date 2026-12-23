@@ -11,6 +11,7 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { Feeding, type Meal } from './src/components/Feeding';
 import { MedicineForm } from './src/components/MedicineForm';
 import { SettingsSheet } from './src/components/SettingsSheet';
+import { UpdateNotice } from './src/components/UpdateNotice';
 import { VoiceReminder } from './src/components/VoiceReminder';
 import { BigButton, styles } from './src/components/ui';
 import { setDoses } from './src/lib/doses';
@@ -248,6 +249,7 @@ function Main() {
               <Page key={key} hidden={!!editing || tab !== key}>
                 {key === 'Today' && (
                   <>
+                    {!settings.easy && <UpdateNotice />}
                     {!allowed && !settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
                     {settings.easy ? (
                       <EasyTodayScreen voice={<VoiceReminder voice={settings.voice} due={due} />} data={data} now={now} onMark={mark} onAdd={() => setEditing(blank())} onNotice={(text) => setNotice({ text })} />
@@ -259,6 +261,7 @@ function Main() {
                     )}
                     {/* In easy mode this goes last, leaving the top of the screen to the medicine. */}
                     {!allowed && settings.easy && <BigButton mode="contained-tonal" icon="bell-ring" onPress={turnOnReminders}>開啟提醒</BigButton>}
+                    {settings.easy && <UpdateNotice large />}
                   </>
                 )}
                 {key === 'My Pills' && <MedicinesScreen medicines={data.medicines} onAdd={() => setEditing(blank())} onEdit={setEditing} />}

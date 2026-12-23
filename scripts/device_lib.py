@@ -47,8 +47,8 @@ def plain(text):
     return "".join(c for c in text if not (0xD800 <= ord(c) <= 0xF8FF or ord(c) > 0xFFFF))
 
 
-def visible():
-    return plain(" | ".join(label for label, _, _ in screen() if label))[:900]
+def visible(limit=900):
+    return plain(" | ".join(label for label, _, _ in screen() if label))[-limit:]
 
 
 def swipe(up=True):
@@ -149,7 +149,12 @@ def add_medicine(name, at, first=False):
     tap("時間", optional=True)
     fill(lambda label: re.search(r"\d\d:\d\d", label) and "例如" not in label, at)
     tap("儲存")
-    time.sleep(2)
+    # The form closes when the medicine is saved; if it does not, say what the screen shows (the end has any error).
+    for _ in range(8):
+        time.sleep(1.5)
+        if not any(cls.endswith("EditText") for _, cls, _ in screen()):
+            return
+    raise RuntimeError("the form did not close after Save. Screen (end): " + visible(1200))
 
 
 def posted():

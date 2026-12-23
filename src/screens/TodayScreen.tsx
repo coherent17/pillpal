@@ -136,7 +136,9 @@ export function TodayScreen({ data, now, onMark, onAdd, onNotice }: {
             <Text variant="titleLarge" style={{ fontWeight: '700' }}>
               {doses.length === 0 ? '今天沒有定時的藥' : left === 0 ? '今天都完成了' : `還有 ${left} 次要吃`}
             </Text>
-            {left > 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{nextStep(doses, now)}</Text>}
+            {left > 0 && nextStep(doses, now).startsWith('下一次') && (
+              <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{nextStep(doses, now)}</Text>
+            )}
             {days > 0 && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <MaterialCommunityIcons name="fire" size={20} color="#c77700" />

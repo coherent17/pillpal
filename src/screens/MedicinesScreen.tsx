@@ -47,7 +47,6 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
               </View>
               {m.stock !== undefined && <Text variant="titleMedium">{stockText(m)}</Text>}
               {!!m.notes && <Text variant="bodyLarge" numberOfLines={2}>{m.notes}</Text>}
-              <Text variant="labelLarge">點一下可編輯</Text>
             </Card.Content>
           </Card>
         </View>

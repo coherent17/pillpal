@@ -1,12 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Chip, Text, useTheme } from 'react-native-paper';
 
 import { EmptyState } from '../components/EmptyState';
 import { BigButton, ChoiceChip, PillAvatar, styles } from '../components/ui';
 import { canExportCalendar, exportCalendar } from '../lib/calendar';
-import { stockText } from '../lib/doses';
 import { describeSchedule } from '../lib/schedule';
 import { PILL_COLORS, type Medicine, type PillColor } from '../lib/types';
 import { COLOR_LABELS } from '../lib/zh';
@@ -31,12 +30,12 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
     <View style={styles.stack}>
       <BigButton icon="plus" onPress={onAdd}>新增藥品</BigButton>
       {used.length > 1 && (
-        <View style={styles.row}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <ChoiceChip label="全部" selected={!active} onPress={() => setFilter(null)} />
           {used.map((color) => (
             <ChoiceChip key={color} label={COLOR_LABELS[color]} swatch={PILL_COLORS[color]} selected={active === color} onPress={() => setFilter(color)} />
           ))}
-        </View>
+        </ScrollView>
       )}
       {shown.map((m) => (
         <View key={m.id}>
@@ -47,7 +46,7 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
                 <View style={{ flex: 1 }}>
                   <Text variant="titleMedium" style={{ fontWeight: '700' }}>{m.name}</Text>
                   <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-                    {[m.dose, m.meal, m.stock !== undefined ? stockText(m) : ''].filter(Boolean).join(' · ')}
+                    {[m.dose, m.meal].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 <MaterialCommunityIcons name="chevron-right" size={26} color={colors.outline} />
@@ -55,6 +54,7 @@ export function MedicinesScreen({ medicines, onAdd, onEdit }: {
               <View style={[styles.row, { gap: 6 }]}>
                 <Chip compact icon="calendar">{describeSchedule(m, new Date())}</Chip>
                 {m.times.map((time) => <Chip compact key={time} icon="clock-outline">{time}</Chip>)}
+                {m.stock !== undefined && <Chip compact icon="package-variant">剩 {m.stock}</Chip>}
               </View>
             </Card.Content>
           </Card>
